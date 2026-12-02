@@ -165,6 +165,9 @@ button.pill:hover{border-color:var(--line2);color:var(--txt)}
 .agendaLista{max-height:520px;overflow:auto;padding-right:4px}
 .aviso{font-size:12px;color:var(--warn);border:1px dashed rgba(255,181,71,.4);border-radius:var(--r);padding:6px 10px;margin-bottom:8px;display:flex;gap:8px;align-items:center}
 .aviso button{margin-left:auto}
+.aviso{flex-wrap:wrap}
+.aviso code{white-space:normal;word-break:break-all}
+.fila .imp{flex:none}
 
 /* compra */
 .compra{display:flex;flex-wrap:wrap;gap:6px}
@@ -184,11 +187,16 @@ button.pill:hover{border-color:var(--line2);color:var(--txt)}
 .presu.pasado i{background:linear-gradient(90deg,var(--warn),var(--mal))}
 .presuTxt{font-size:12px;color:var(--dim);margin-bottom:10px}
 .cats{display:grid;gap:6px;margin-bottom:6px}
-.cat{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:10px;font-size:13px}
+.cat{display:grid;grid-template-columns:minmax(0,96px) minmax(40px,1fr) auto;align-items:center;gap:10px;font-size:13px}
+.cat>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat em{white-space:nowrap}
 .cat .b{height:8px;border-radius:99px;background:rgba(70,227,255,.07);overflow:hidden}
 .cat .b i{display:block;height:100%;background:var(--warn);border-radius:99px;opacity:.85}
 .cat em{font-style:normal;text-align:right;font-weight:600}
-.colsG{display:grid;grid-template-columns:1fr 1.3fr;gap:18px}
+.colsG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px}
+.colsG>div{min-width:0}
+.cifras>*{min-width:0}
+.cifra b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .movs{max-height:300px;overflow:auto;padding-right:4px}
 
 /* notas */
@@ -265,7 +273,7 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
   .tabs button svg{width:20px;height:20px}
   .tabs button.act{color:var(--cyan)}
   .cifras{gap:6px} .cifra b{font-size:15px}
-  .cat{grid-template-columns:84px 1fr 72px}
+  .cat{grid-template-columns:minmax(0,84px) minmax(30px,1fr) auto}
   .agendaLista,.movs{max-height:none}
   .fila .x{opacity:.55}
   .nota .x{opacity:.6}
