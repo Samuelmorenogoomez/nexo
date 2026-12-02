@@ -558,7 +558,10 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 </style>
 </head>
 <body data-tab="inicio">
-<script>try{ if(localStorage.getItem('nexo.bloqueo')) document.body.classList.add('bloqueado'); }catch(e){}</script>
+<script>try{ var c = JSON.parse(localStorage.getItem('nexo.bloqueo') || 'null');
+  if(c){ var margen = Math.max(1, +c.tras || 0) * 60000, activo = +sessionStorage.getItem('nexo.activo') || 0;
+    if(sessionStorage.getItem('nexo.desb') && Date.now() - activo < margen) window.__sinBloqueo = 1; else document.body.classList.add('bloqueado'); }
+}catch(e){}</script>
 <div class="bloqueo" id="bloqueo">
   <div class="bq">
     <svg class="bqLogo" viewBox="0 0 40 40" fill="none"><use href="#i-logo"/></svg>
@@ -2323,15 +2326,20 @@ function pintaTeclado(){
   $('#pinDots').innerHTML = c?.pin ? [...Array(largo)].map((_, i) => `<i class="${i < pinEscrito.length ? 'si' : ''}"></i>`).join('') : '';
   $('#teclado').innerHTML = c?.pin ? [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button class="${k === '' ? 'vacio2' : k === '⌫' ? 'borra' : ''}" data-tecla="${k}">${k}</button>`).join('') : '';
 }
+// La ventana recuerda que está desbloqueada (sessionStorage: se olvida al cerrar la app)
+const marcaActivo = () => { try{ if(!document.body.classList.contains('bloqueado')) sessionStorage.setItem('nexo.activo', String(Date.now())); }catch{} };
+addEventListener('pagehide', marcaActivo);
+setInterval(() => { if(!document.hidden) marcaActivo(); }, 20000);
 function bloquea(){
   const c = bqCfg(); if(!c) return;
+  try{ sessionStorage.removeItem('nexo.desb'); }catch{}
   pinEscrito = ''; document.body.classList.add('bloqueado');
   $('#bqHuella').hidden = !c.huella;
   $('#bqTxt').textContent = c.huella && c.pin ? 'Usa tu huella o tu PIN' : c.huella ? 'Usa tu huella' : 'Escribe tu PIN';
   pintaTeclado();
   if(c.huella) setTimeout(pideHuella, 250);
 }
-function desbloquea(){ document.body.classList.remove('bloqueado'); pinEscrito = ''; fallos = 0; medirMando(); }
+function desbloquea(){ document.body.classList.remove('bloqueado'); try{ sessionStorage.setItem('nexo.desb', '1'); }catch{} marcaActivo(); pinEscrito = ''; fallos = 0; medirMando(); }
 async function pideHuella(){
   const c = bqCfg(); if(!c?.huella || !document.body.classList.contains('bloqueado')) return;
   try{
@@ -2354,7 +2362,7 @@ $('#teclado').addEventListener('click', async e => {
 });
 document.addEventListener('visibilitychange', () => {
   const c = bqCfg(); if(!c) return;
-  if(document.hidden){ ocultoDesde = Date.now(); return; }
+  if(document.hidden){ ocultoDesde = Date.now(); marcaActivo(); return; }
   if(!document.body.classList.contains('bloqueado') && Date.now() - ocultoDesde >= (+c.tras || 0) * 60000) bloquea();
 });
 function pintaBloqueo(){
@@ -2415,7 +2423,7 @@ document.addEventListener('pointerdown', e => {
 
 /* ================= arranque ================= */
 recategoriza(); pinta(); medirMando();
-if(bqCfg()) bloquea();
+if(bqCfg() && !window.__sinBloqueo) bloquea();
 setInterval(() => { pintaReloj(); }, 5000);
 setInterval(() => { pintaResumen(); pintaHoy(); pintaTiempo(); pintaActividad(); }, 60000);
 cargaTiempo(); actualizaUbicacion();
