@@ -1,0 +1,352 @@
+// Nexo · intérprete de órdenes en español (sin IA).
+// Convierte frases como «cena con Ana el viernes a las 9» o «gasto 12,50 gasolina»
+// en una acción. Funciona igual en el navegador (window.NexoParser) y en Node (pruebas).
+(function (root) {
+  'use strict';
+
+  const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const NUM = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30 };
+  const NUMRX = '(\\d{1,2}|una|uno|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)';
+  const num = s => (s == null ? null : /^\d+$/.test(s) ? +s : NUM[s] ?? null);
+
+  const CATEGORIAS = {
+    Comida: ['super', 'supermercado', 'mercadona', 'carrefour', 'lidl', 'aldi', 'dia', 'alcampo', 'eroski', 'comida', 'cena', 'almuerzo', 'desayuno', 'restaurante', 'bar', 'cafe', 'cafes', 'cafeteria', 'mcdonalds', 'burger king', 'telepizza', 'starbucks', 'consum', 'hipercor', 'menu', 'pizza', 'burger', 'hamburguesa', 'kebab', 'glovo', 'just eat', 'uber eats', 'panaderia', 'pan', 'fruta', 'carniceria', 'tapas', 'cerveza', 'cervezas', 'compra'],
+    Transporte: ['gasolina', 'gasoil', 'repsol', 'cepsa', 'galp', 'bp', 'shell', 'petronor', 'plenoil', 'ballenoil', 'gasolinera', 'diesel', 'combustible', 'repostar', 'taxi', 'uber', 'cabify', 'metro', 'bus', 'autobus', 'tren', 'renfe', 'parking', 'aparcamiento', 'peaje', 'itv', 'taller', 'coche', 'moto', 'vuelo', 'avion', 'billete'],
+    Casa: ['luz', 'agua', 'gas', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'movistar', 'vodafone', 'orange', 'digi', 'jazztel', 'pepephone', 'lowi', 'alquiler', 'hipoteca', 'internet', 'fibra', 'movil', 'telefono', 'comunidad', 'ikea', 'leroy', 'limpieza', 'muebles', 'seguro de hogar'],
+    Ocio: ['cine', 'juego', 'juegos', 'steam', 'playstation', 'xbox', 'nintendo', 'netflix', 'spotify', 'hbo', 'disney', 'prime', 'concierto', 'copas', 'copa', 'fiesta', 'discoteca', 'entradas', 'entrada', 'libro', 'libros', 'manga', 'viaje', 'hotel', 'escape room'],
+    Salud: ['farmacia', 'medico', 'medicinas', 'dentista', 'gimnasio', 'gym', 'fisio', 'optica', 'gafas', 'peluqueria', 'barberia'],
+    Ropa: ['ropa', 'zapatillas', 'zapatos', 'camiseta', 'pantalon', 'pantalones', 'chaqueta', 'abrigo', 'zara', 'primark', 'pull', 'bershka', 'decathlon'],
+    Compras: ['amazon', 'aliexpress', 'shein', 'temu', 'mediamarkt', 'regalo', 'regalos', 'electronica', 'cascos', 'cargador'],
+  };
+  const PALABRAS_EVENTO = /\b(cita|reunion|quedada|quedo|quedamos|cumple|cumpleanos|evento|viaje|vuelo|partido|examen|dentista|medico|medica|entrevista|boda|concierto|cena con|comida con|clase|curso|vacaciones)\b/;
+
+  const sinTildes = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const sumaDias = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+  const lunesDe = d => sumaDias(d, -((d.getDay() + 6) % 7));
+  const capital = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
+  function categoria(textoBajo) {
+    for (const [cat, ps] of Object.entries(CATEGORIAS))
+      for (const p of ps) if (new RegExp('\\b' + p + '\\b').test(textoBajo)) return cat;
+    return 'Otros';
+  }
+
+  // Busca regex en «bajo», devuelve el match y tapa ese trozo para que no salga en el título.
+  function crearLector(original) {
+    const orig = original.normalize('NFC');
+    let bajo = sinTildes(orig.toLowerCase());
+    const tapado = Array(orig.length).fill(false);
+    return {
+      orig,
+      get bajo() { return bajo; },
+      busca(rx) {
+        const m = rx.exec(bajo);
+        if (!m) return null;
+        for (let i = m.index; i < m.index + m[0].length; i++) tapado[i] = true;
+        bajo = bajo.slice(0, m.index) + ' '.repeat(m[0].length) + bajo.slice(m.index + m[0].length);
+        return m;
+      },
+      resto() {
+        let s = '';
+        for (let i = 0; i < orig.length; i++) s += tapado[i] ? ' ' : orig[i];
+        return s;
+      },
+    };
+  }
+
+  // Limpia el título: espacios, conectores sueltos en los bordes y signos.
+  const BORDE = /^(el|la|los|las|a|al|de|del|en|para|que|y|con|por|sobre|hacia|este|esta|unos?|unas?|me|se|lo|le|hoy)$/i;
+  function limpia(s) {
+    let ps = s.replace(/[¿?¡!:;"]+/g, ' ').replace(/\s*,\s*/g, ', ').split(/\s+/).filter(Boolean);
+    const quita = p => BORDE.test(sinTildes(p.replace(/,$/, '')));
+    while (ps.length && (quita(ps[0]) || ps[0] === ',')) ps.shift();
+    while (ps.length && (quita(ps[ps.length - 1]) || ps[ps.length - 1] === ',')) ps.pop();
+    return ps.join(' ').replace(/,$/, '').trim();
+  }
+
+  // ---- fechas ----
+  function leeFecha(L, ahora) {
+    const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    let m;
+    if ((m = L.busca(/\bpasado manana\b/))) return sumaDias(hoy, 2);
+    if ((m = L.busca(/\bmanana\b/))) return sumaDias(hoy, 1);
+    if ((m = L.busca(/\banteayer\b/))) return sumaDias(hoy, -2);
+    if ((m = L.busca(/\bayer\b/))) return sumaDias(hoy, -1);
+    if ((m = L.busca(/\b(?:para )?hoy\b/))) return hoy;
+    if ((m = L.busca(/\b(?:dentro de|en) (\d+|una?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta) (dias?|semanas?|mes(?:es)?)\b/))) {
+      const n = num(m[1]) ?? 1;
+      if (m[2].startsWith('dia')) return sumaDias(hoy, n);
+      if (m[2].startsWith('semana')) return sumaDias(hoy, 7 * n);
+      const x = new Date(hoy); x.setMonth(x.getMonth() + n); return x;
+    }
+    if ((m = L.busca(/\b(?:(el|este|esta|el proximo|el siguiente) )?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)( que viene| proximo| de la semana que viene)?\b/))) {
+      const dest = DIAS.indexOf(m[2]);
+      let n = (dest - hoy.getDay() + 7) % 7;
+      if (n === 0 && m[1] !== 'este' && m[1] !== 'esta') n = 7;
+      if (m[3] && m[3].includes('semana que viene')) n = (dest + 6) % 7 + 7 - (hoy.getDay() + 6) % 7;
+      return sumaDias(hoy, n);
+    }
+    if ((m = L.busca(/\b(?:el )?(?:dia )?(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?: de(?:l)? (\d{4}))?\b/))) {
+      const mes = m[2] === 'setiembre' ? 8 : MESES.indexOf(m[2]);
+      let anio = m[3] ? +m[3] : hoy.getFullYear();
+      let d = new Date(anio, mes, +m[1]);
+      if (!m[3] && d < sumaDias(hoy, -60)) d = new Date(anio + 1, mes, +m[1]);
+      return d;
+    }
+    if ((m = L.busca(/\b(?:el )?(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\b/))) {
+      let anio = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : hoy.getFullYear();
+      let d = new Date(anio, +m[2] - 1, +m[1]);
+      if (!m[3] && d < sumaDias(hoy, -60)) d = new Date(anio + 1, +m[2] - 1, +m[1]);
+      return d;
+    }
+    if ((m = L.busca(/\bel (?:dia )?(\d{1,2})\b(?! ?(?:€|euros?|eur\b|h\b|:))/))) {
+      const dia = +m[1];
+      if (dia >= 1 && dia <= 31) {
+        let d = new Date(hoy.getFullYear(), hoy.getMonth(), dia);
+        if (d < hoy) d = new Date(hoy.getFullYear(), hoy.getMonth() + 1, dia);
+        return d;
+      }
+    }
+    if ((m = L.busca(/\b(?:este )?(?:fin de semana|finde)\b/))) return sumaDias(hoy, (6 - hoy.getDay() + 7) % 7);
+    if ((m = L.busca(/\b(?:la semana que viene|la proxima semana)\b/))) return sumaDias(lunesDe(hoy), 7);
+    return null;
+  }
+
+  // ---- horas ----
+  function leePeriodo(L) {
+    const m = L.busca(/\b(?:de|por) la (manana|tarde|noche)\b|\bde madrugada\b|\besta (manana|tarde|noche)\b/);
+    if (!m) return null;
+    return { p: m[1] || m[2] || 'madrugada', hoy: !!m[2] };
+  }
+
+  function leeHora(L, periodo, noche) {
+    let m;
+    const ajusta = (h, mi, conPeriodo = true) => {
+      if (h == null || h > 24 || mi > 59) return null;
+      if (conPeriodo && periodo) {
+        if ((periodo === 'tarde' || periodo === 'noche') && h < 12) h += 12;
+        if (periodo === 'noche' && h === 24) h = 0;
+        if ((periodo === 'manana' || periodo === 'madrugada') && h === 12) h = 0;
+      } else if (conPeriodo && ((h >= 1 && h <= 7) || (noche && h >= 8 && h <= 11))) h += 12; // nadie queda a las 3 de la madrugada; «cena a las 9» es de noche
+      return `${pad(h % 24)}:${pad(mi)}`;
+    };
+    const minutosDe = (x, menos) => (x === 'media' ? 30 : x === 'cuarto' ? (menos ? -15 : 15) : 0);
+
+    // de 10 a 12 / de 17:00 a 19:30
+    if ((m = L.busca(new RegExp('\\bde ' + NUMRX + '(?:[:.h](\\d{2}))? a ' + NUMRX + '(?:[:.h](\\d{2}))?(?: ?h(?:oras)?)?\\b')))) {
+      const ini = ajusta(num(m[1]), +(m[2] || 0));
+      let fin = ajusta(num(m[3]), +(m[4] || 0));
+      if (ini && fin && fin <= ini && +fin.slice(0, 2) + 12 < 24) fin = `${pad(+fin.slice(0, 2) + 12)}${fin.slice(2)}`;
+      return { hora: ini, fin };
+    }
+    if ((m = L.busca(new RegExp('\\b(?:a|sobre|hacia|para|desde) las? ' + NUMRX + '(?:[:.h](\\d{2}))?(?: ?h(?:oras)?)?(?: y (media|cuarto)| menos (cuarto))?(?: ?(am|pm))?\\b')))) {
+      let h = num(m[1]), mi = +(m[2] || 0);
+      if (m[3]) mi = minutosDe(m[3]);
+      if (m[4]) { h -= 1; mi = 45; }
+      if (m[5]) { if (m[5] === 'pm' && h < 12) h += 12; if (m[5] === 'am' && h === 12) h = 0; return { hora: ajusta(h, mi, false) }; }
+      return { hora: ajusta(h, mi) };
+    }
+    if ((m = L.busca(/\b(\d{1,2}):(\d{2})\b/))) return { hora: ajusta(+m[1], +m[2], !!periodo) };
+    if ((m = L.busca(/\b(\d{1,2}) ?(am|pm)\b/))) { let h = +m[1]; if (m[2] === 'pm' && h < 12) h += 12; if (m[2] === 'am' && h === 12) h = 0; return { hora: ajusta(h, 0, false) }; }
+    if ((m = L.busca(/\b(\d{1,2}) ?h(?:rs?)?\b/))) return { hora: ajusta(+m[1], 0, !!periodo) };
+    if ((m = L.busca(/\b(?:a )?mediodia\b/))) return { hora: '14:00' };
+    if ((m = L.busca(/\b(?:a )?medianoche\b/))) return { hora: '00:00' };
+    if (periodo) return { hora: { manana: '10:00', tarde: '17:00', noche: '21:00', madrugada: '03:00' }[periodo], aproximada: true };
+    return null;
+  }
+
+  function leeDuracion(L) {
+    const m = L.busca(/\b(?:durante|por|de) (\d+|una?|dos|tres|cuatro|media) (horas?|minutos?|min|hora y media)\b/);
+    if (!m) return null;
+    const n = m[1] === 'media' ? 0.5 : num(m[1]) ?? 1;
+    if (m[2] === 'hora y media') return 90;
+    return m[2].startsWith('hora') ? Math.round(n * 60) : n;
+  }
+
+  // ---- importes ----
+  function leeImporte(L, obligatorioMoneda) {
+    let m;
+    if ((m = L.busca(/(\d+(?:[.,]\d{1,2})?) ?(?:€|euros?|eur\b|pavos|eurazos)(?: con (\d{1,2})(?: centimos)?)?/))) {
+      let v = parseFloat(m[1].replace(',', '.'));
+      if (m[2]) v += +m[2] / 100;
+      return Math.round(v * 100) / 100;
+    }
+    if ((m = L.busca(/€ ?(\d+(?:[.,]\d{1,2})?)/))) return parseFloat(m[1].replace(',', '.'));
+    if (obligatorioMoneda) return null;
+    if ((m = L.busca(/(?:^|\s)(\d+(?:[.,]\d{1,2})?)(?=\s|$)/))) return parseFloat(m[1].replace(',', '.'));
+    return null;
+  }
+
+  // ---- periodos para consultas ----
+  function periodo(bajo, ahora) {
+    const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    const r = (a, b, etiqueta) => ({ desde: iso(a), hasta: iso(b), etiqueta });
+    if (/\bpasado manana\b/.test(bajo)) return r(sumaDias(hoy, 2), sumaDias(hoy, 2), 'pasado mañana');
+    if (/\bmanana\b/.test(bajo) && !/\bde la manana\b/.test(bajo)) return r(sumaDias(hoy, 1), sumaDias(hoy, 1), 'mañana');
+    if (/\bayer\b/.test(bajo)) return r(sumaDias(hoy, -1), sumaDias(hoy, -1), 'ayer');
+    if (/\b(semana que viene|proxima semana)\b/.test(bajo)) return r(sumaDias(lunesDe(hoy), 7), sumaDias(lunesDe(hoy), 13), 'la semana que viene');
+    if (/\b(semana pasada)\b/.test(bajo)) return r(sumaDias(lunesDe(hoy), -7), sumaDias(lunesDe(hoy), -1), 'la semana pasada');
+    if (/\b(fin de semana|finde)\b/.test(bajo)) { const s = sumaDias(hoy, (6 - hoy.getDay() + 7) % 7); return r(hoy.getDay() === 0 ? hoy : s, hoy.getDay() === 0 ? hoy : sumaDias(s, 1), 'el fin de semana'); }
+    if (/\bsemana\b/.test(bajo)) return r(lunesDe(hoy), sumaDias(lunesDe(hoy), 6), 'esta semana');
+    if (/\bmes pasado\b/.test(bajo)) return r(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1), new Date(hoy.getFullYear(), hoy.getMonth(), 0), 'el mes pasado');
+    if (/\b(mes que viene|proximo mes)\b/.test(bajo)) return r(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 1), new Date(hoy.getFullYear(), hoy.getMonth() + 2, 0), 'el mes que viene');
+    if (/\bmes\b/.test(bajo)) return r(new Date(hoy.getFullYear(), hoy.getMonth(), 1), new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0), 'este mes');
+    if (/\b(ano|año)\b/.test(bajo)) return r(new Date(hoy.getFullYear(), 0, 1), new Date(hoy.getFullYear(), 11, 31), 'este año');
+    const L = crearLector(bajo);
+    const f = leeFecha(L, ahora);
+    if (f) return r(f, f, null);
+    return null;
+  }
+
+  // ---- intención ----
+  function interpreta(texto, ahora = new Date()) {
+    const original = String(texto || '').trim();
+    if (!original) return null;
+    const b = sinTildes(original.toLowerCase()).replace(/\s+/g, ' ').trim();
+
+    if (/^(deshacer|deshaz|borra(?:r)? (?:lo )?ultimo|anula(?:r)?(?: lo ultimo)?|me he equivocado)\b/.test(b)) return { tipo: 'deshacer' };
+    if (/^(ayuda|que (?:puedes|sabes) hacer|comandos|como funciona)\b/.test(b)) return { tipo: 'ayuda' };
+
+    // consultas
+    if (/^(mis )?(tareas|pendientes|gastos|ingresos|notas|agenda|eventos|lista de la compra)( pendientes| de .*| del? .*| esta .*| este .*| hoy| manana)?$/.test(b)) {
+      const p = periodo(b, ahora), q = b.replace(/^mis /, '');
+      if (/^(gastos|ingresos)/.test(q)) return { tipo: 'consulta', que: 'gastos', ...(p || periodo('mes', ahora)), categoria: null };
+      if (/^(tareas|pendientes)/.test(q)) return { tipo: 'consulta', que: 'tareas', ...(p || {}) };
+      if (/^notas/.test(q)) return { tipo: 'consulta', que: 'notas' };
+      if (/^lista/.test(q)) return { tipo: 'consulta', que: 'compra' };
+      return { tipo: 'consulta', que: 'agenda', ...(p || periodo('semana', ahora)) };
+    }
+    if (/^(que|cual|cuales|cuanto|cuanta|cuantos|cuantas|cuando|dime|resumen|muestrame|ensename|tengo algo|como voy|como va|agenda|lista)\b/.test(b) || /\?$/.test(b)) {
+      const p = periodo(b, ahora);
+      if (/\b(gast|gasto|gastado|dinero|pasta|llevo gastado|ingres)/.test(b)) {
+        const cat = categoria(b);
+        return { tipo: 'consulta', que: 'gastos', ...(p || periodo('mes', ahora)), categoria: cat !== 'Otros' ? cat : null };
+      }
+      if (/\b(tarea|tareas|pendiente|pendientes|tengo que hacer)\b/.test(b)) return { tipo: 'consulta', que: 'tareas', ...(p || {}) };
+      if (/\bcompra\b/.test(b)) return { tipo: 'consulta', que: 'compra' };
+      if (/\bnotas?\b/.test(b)) return { tipo: 'consulta', que: 'notas' };
+      const mc = /^cuando (?:es|tengo|era|toca|hay)(?: el| la| mi| los| las)? (.+?)\??$/.exec(b);
+      if (mc && !p) return { tipo: 'consulta', que: 'buscar', q: mc[1].trim() };
+      return { tipo: 'consulta', que: 'agenda', ...(p || periodo('hoy', ahora)) };
+    }
+
+    // notas
+    let m;
+    if ((m = /^(nota|apunta(?:r)?|anota(?:r)?|idea|guarda(?:r)?)(?: (?:una )?nota)?(?: que)?\s*[:,]?\s+/.exec(b)) && !/\b(a|en) la (lista de la )?compra\b/.test(b) && !/(€|euros?\b)/.test(b)) {
+      const t = original.slice(m[0].length).trim();
+      if (m[1].startsWith('nota') || m[1].startsWith('idea') || !(leeFecha(crearLector(t), ahora))) return { tipo: 'nota', texto: capital(t) };
+    }
+
+    // lista de la compra
+    if (/\b(a|en) la (?:lista de la )?compra\b/.test(b) || /^(comprar|compra:|lista de la compra:?|hay que comprar|falta|faltan)\s/.test(b)) {
+      let t = original.normalize('NFC');
+      const bb = sinTildes(t.toLowerCase());
+      const rx = /\b(?:a|en) la (?:lista de la )?compra\b/;
+      const mm = rx.exec(bb);
+      if (mm) t = t.slice(0, mm.index) + t.slice(mm.index + mm[0].length);
+      t = t.replace(/^\s*(añade|anade|añadir|apunta|apuntar|pon|poner|mete|meter|comprar|compra:|lista de la compra:?|hay que comprar|falta|faltan)\s*/i, '');
+      const items = t.split(/\s*(?:,|\by\b|\be\b)\s*/i).map(limpia).filter(Boolean).map(capital);
+      if (items.length) return { tipo: 'compra', items };
+    }
+
+    // ingresos
+    if (/^(ingreso|ingresar|cobre|he cobrado|me han pagado|me pagaron|nomina|me ingresaron)\b/.test(b)) {
+      const L = crearLector(original);
+      L.busca(/^(ingreso|ingresar|cobre|he cobrado|me han pagado|me pagaron|nomina|me ingresaron)\b/);
+      const importe = leeImporte(L, false);
+      if (importe != null) {
+        const f = leeFecha(L, ahora);
+        const concepto = limpia(L.resto()) || (b.startsWith('nomina') ? 'Nómina' : 'Ingreso');
+        return { tipo: 'ingreso', importe, concepto: capital(concepto), fecha: iso(f || ahora) };
+      }
+    }
+
+    // gastos
+    const verboGasto = /^(gasto|gastos|gaste|he gastado|pague|he pagado|me he gastado|me gaste|compre|he comprado)\b/;
+    const conMoneda = /(\d(?:[.,]\d{1,2})? ?(?:€|euros?\b|eur\b|pavos)|€ ?\d)/.test(b);
+    const empiezaNumero = /^\d+(?:[.,]\d{1,2})?\s+[a-zñ]/.test(b) && !/^\d{1,2} de /.test(b);
+    if (verboGasto.test(b) || (conMoneda && !/^(recuerdame|recordar|avisame|tarea|tengo que|hay que|pagar)\b/.test(b)) || empiezaNumero) {
+      const L = crearLector(original);
+      L.busca(verboGasto);
+      const importe = leeImporte(L, false);
+      if (importe != null) {
+        const f = leeFecha(L, ahora);
+        let concepto = limpia(L.resto());
+        const cat = categoria(sinTildes(concepto.toLowerCase()));
+        return { tipo: 'gasto', importe, concepto: capital(concepto || cat), categoria: cat, fecha: iso(f || ahora) };
+      }
+    }
+
+    // recordatorios, tareas y eventos
+    const L = crearLector(original);
+    const recordatorio = !!L.busca(/^(recuerdame|recuerda(?:me)?|recordar|recordatorio|avisame|aviso|acuerdate de)( de| que| a)?\b/);
+    const tarea = !recordatorio && !!L.busca(/^(tarea|nueva tarea|pendiente|to ?do|apunta tarea|anade tarea|anadir tarea)\b:?|^(tengo que|hay que|debo)\b/);
+    L.busca(/^(evento|nuevo evento|anade(?: un)? evento|anadir evento|crea(?:r)?(?: un)? evento|agenda(?:r)?|apunta)\b:?/);
+    const per = leePeriodo(L);
+    const fecha = leeFecha(L, ahora) || (per?.hoy ? new Date(ahora) : null);
+    const noche = /\b(cena|cenar|copas?|fiesta|discoteca|concierto|cine|noche)\b/.test(L.bajo);
+    const h = leeHora(L, per?.p || null, noche);
+    const dur = leeDuracion(L);
+    const titulo = capital(limpia(L.resto()));
+    const bajoTitulo = sinTildes(titulo.toLowerCase());
+
+    if (!titulo) return null;
+
+    let fechaFinal = fecha;
+    if (!fechaFinal && h?.hora) {
+      const [hh, mm] = h.hora.split(':').map(Number);
+      const yaPaso = hh * 60 + mm <= ahora.getHours() * 60 + ahora.getMinutes();
+      fechaFinal = yaPaso ? sumaDias(ahora, 1) : ahora;
+    }
+    let fin = h?.fin || null;
+    if (!fin && h?.hora && dur) {
+      const [hh, mm] = h.hora.split(':').map(Number);
+      const t = hh * 60 + mm + dur;
+      fin = `${pad(Math.floor(t / 60) % 24)}:${pad(t % 60)}`;
+    }
+
+    if (tarea || (recordatorio && !h?.hora) || (!fechaFinal && !PALABRAS_EVENTO.test(bajoTitulo)))
+      return { tipo: 'tarea', titulo, fecha: fechaFinal ? iso(fechaFinal) : null, hora: h?.hora || null };
+    if (!fechaFinal) return { tipo: 'tarea', titulo, fecha: null, hora: null };
+    return { tipo: 'evento', titulo, fecha: iso(fechaFinal), hora: h?.hora || null, fin, aviso: recordatorio };
+  }
+
+  // ---- notificaciones del banco (llegan desde el móvil con MacroDroid) ----
+  function numeroBanco(s) {
+    s = s.replace(/\s/g, '');
+    if (s.includes(',')) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    if (/^\d{1,3}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
+    return parseFloat(s);
+  }
+  function interpretaAviso(texto) {
+    const orig = String(texto || '').replace(/\s+/g, ' ').trim();
+    const b = sinTildes(orig.toLowerCase());
+    if (/\b(saldo|oferta|promocion|gana|consigue|disponible|limite|sorteo|codigo|clave|verifica|inicia sesion|acceso)\b/.test(b) && !/\b(compra|pago|pagado|cargo|recibido|recibida|enviado|bizum)\b/.test(b)) return null;
+    const NUMB = '(\\d{1,3}(?:[.\\s]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+    const m = new RegExp('([+-−])?\\s*' + NUMB + '\\s*(?:€|eur\\b|euros?\\b)', 'i').exec(orig) || new RegExp('([+-−])?\\s*€\\s*' + NUMB, 'i').exec(orig);
+    if (!m) return null;
+    const importe = Math.round(numeroBanco(m[2]) * 100) / 100;
+    if (!(importe > 0)) return null;
+    const ingreso = m[1] === '+' || /\b(has recibido|recibido|recibida|recibiste|ingreso|abono|abonado|nomina|devolucion|reembolso|te han enviado|te ha enviado|te ha pagado|te han pagado|transferencia entrante)\b/.test(b);
+    const gasto = m[1] === '-' || m[1] === '−' || /\b(compra|comprado|pago|pagado|pagaste|has pagado|cargo|cargado|has enviado|enviado|enviaste|retirada|reintegro|adeudo|recibo|domiciliacion|cobro|suscripcion)\b/.test(b);
+    if (!ingreso && !gasto) return null;
+    let concepto = null, c;
+    const tras = /^\s*:?\s*([A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑ0-9 &'.*-]{2,30}[A-ZÁÉÍÓÚÑ0-9])(?=\s|$|[.,;])/.exec(orig.slice(m.index + m[0].length));
+    const bonito = x => (x === x.toUpperCase() ? x.toLowerCase().replace(/(^|\s)\S/g, y => y.toUpperCase()) : x);
+    if ((c = /bizum[^.]*?\b(?:a|de|para)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ][^.,;:\n]{1,40}?)(?=\s+(?:por|con|el|concepto)\b|[.,;:]|$)/i.exec(orig))) concepto = 'Bizum · ' + bonito(c[1].trim());
+    else if (tras && !/^(EN|CON|EL|DE|POR)\b/i.test(tras[1])) concepto = tras[1].trim();
+    else if ((c = /\ben\s+([^\n.,;:]{2,40}?)(?=\s+(?:con|el|por|a las|desde|tarjeta)\b|\s+\d|[.,;:•·]|$)/i.exec(orig.slice(m.index)))) concepto = c[1].trim();
+    else if ((c = /\ben\s+([^\n.,;:]{2,40}?)(?=\s+(?:con|el|por|a las|desde|tarjeta)\b|\s+\d|[.,;:•·]|$)/i.exec(orig))) concepto = c[1].trim();
+    if (concepto && concepto === concepto.toUpperCase()) concepto = concepto.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase());
+    if (!concepto) concepto = ingreso && !gasto ? 'Ingreso' : 'Pago con tarjeta';
+    const tipo = ingreso && !(gasto && !/\b(has recibido|recibido|recibida|te han enviado|te ha enviado)\b/.test(b)) ? 'ingreso' : 'gasto';
+    return { tipo, importe, concepto, categoria: tipo === 'gasto' ? categoria(sinTildes(concepto.toLowerCase())) : null };
+  }
+
+  const api = { interpreta, interpretaAviso, periodo, categoria, iso, sinTildes, CATEGORIAS: Object.keys(CATEGORIAS).concat('Otros') };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.NexoParser = api;
+})(typeof window !== 'undefined' ? window : globalThis);
