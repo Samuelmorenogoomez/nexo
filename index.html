@@ -2022,15 +2022,19 @@ async function ejecuta(a, voz, permiso){
       const casa = txt => !a.q || parecido(a.q, txt) >= 1 || P.sinTildes(String(txt).toLowerCase()).includes(P.sinTildes(a.q.toLowerCase()));
       const enFecha = f => !a.fecha || f === a.fecha;
       if(!a.q && !a.hechas && !['compra'].includes(a.que)){ responde('Dime cuáles, por ejemplo: «borra las tareas de Venon» o «quita los eventos del dentista».', voz); break; }
-      const tipos = a.que === 'todo' ? ['tareas', 'eventos', 'rutinas'] : [a.que];
-      const sel = {
+      // las tareas diarias y los eventos que se repiten se guardan como recordatorios repetidos: también cuentan
+      let tipos = a.que === 'todo' ? ['tareas', 'eventos', 'rutinas'] : a.que === 'tareas' || a.que === 'eventos' ? [a.que, 'rutinas'] : [a.que];
+      const busca = () => ({
         tareas: tipos.includes('tareas') ? db.tareas.filter(t => (a.hechas ? t.hecha : true) && casa(t.titulo) && enFecha(t.fecha)) : [],
         eventos: tipos.includes('eventos') ? db.eventos.filter(e => casa(e.titulo) && enFecha(e.fecha)) : [],
         rutinas: tipos.includes('rutinas') ? db.rutinas.filter(r => casa(r.titulo)) : [],
         notas: tipos.includes('notas') ? db.notas.filter(n => casa(n.texto)) : [],
         compra: tipos.includes('compra') ? db.compra.filter(c => casa(c.texto)) : [],
         gastos: tipos.includes('gastos') ? db.gastos.filter(g => casa(g.concepto) && enFecha(g.fecha)) : [],
-      };
+      });
+      let sel = busca();
+      // si en ese tipo no hay nada, se busca en el resto (menos gastos) antes de rendirse
+      if(a.q && !Object.values(sel).some(x => x.length)){ tipos = ['tareas', 'eventos', 'rutinas', 'notas', 'compra']; sel = busca(); }
       const google = tipos.includes('eventos') && gConfig() && gValido() ? gCache.eventos.filter(e => casa(e.titulo) && enFecha(e.fecha)) : [];
       const total = Object.values(sel).reduce((t, x) => t + x.length, 0) + google.length;
       const NOMBRE = {tareas:'tarea', eventos:'evento', rutinas:'recordatorio', notas:'nota', compra:'de la compra', gastos:'gasto'};
