@@ -140,6 +140,7 @@ body:not([data-tab=inicio]) .hero{display:none!important}
 .hero h1{margin:2px 0 18px;font:600 clamp(28px,3.1vw,44px)/1.12 Sora,sans-serif;letter-spacing:-.01em;background:linear-gradient(90deg,#fff 40%,#a9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .listo{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:15px;margin-bottom:22px}
 .listo b{color:#fff;font-weight:600}
+#estadoAsist{transition:opacity .3s}
 .onda{display:flex;align-items:center;gap:3px;height:28px}
 .onda i{width:3px;border-radius:3px;background:linear-gradient(180deg,var(--cyan),var(--azul2));height:30%;animation:onda 1.4s ease-in-out infinite}
 .onda i:nth-child(2){animation-delay:-.2s} .onda i:nth-child(3){animation-delay:-.5s} .onda i:nth-child(4){animation-delay:-.8s} .onda i:nth-child(5){animation-delay:-.3s} .onda i:nth-child(6){animation-delay:-.65s} .onda i:nth-child(7){animation-delay:-1s}
@@ -852,11 +853,14 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     <p id="ebEstado"></p>
   </details>
 
-  <h4>Voz</h4>
-  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="vozIn"> Contestar en voz alta cuando dicto</label>
+  <h4>Personalidad y voz</h4>
+  <div class="campo"><label>Cómo habla Nexo</label><select id="personaIn"><option value="asistente">Asistente con estilo («Hecho, Samuel. He apuntado…»)</option><option value="directo">Directo, sin adornos</option></select></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="saludoIn"> Saludarme con el parte del día al abrir Nexo</label>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px"><input type="checkbox" id="sonidosIn"> Sonidos suaves al confirmar y al escuchar</label>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px"><input type="checkbox" id="vozIn"> Contestar en voz alta cuando dicto</label>
   <div class="dos" style="margin-top:10px">
     <div class="campo"><label>Voz (las que tiene este aparato)</label><select id="vozSel"></select></div>
-    <div class="campo"><label>Trato</label><select id="vozTrato"><option value="">Sin trato</option><option value="señor">«Señor»</option><option value="señora">«Señora»</option><option value="nombre">Por tu nombre</option></select></div>
+    <div class="campo"><label>Trato</label><select id="vozTrato"><option value="">Por tu nombre (si lo has puesto)</option><option value="señor">«Señor»</option><option value="señora">«Señora»</option><option value="ninguno">Sin trato</option></select></div>
   </div>
   <div class="dos">
     <div class="campo"><label>Tono <span id="vozTonoV"></span></label><input type="range" id="vozTono" min="0.5" max="1.5" step="0.05"></div>
@@ -873,8 +877,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
 <div id="toast"></div>
 
-<script src="parser.js?v=18"></script>
-<script src="finanzas.js?v=18"></script>
+<script src="parser.js?v=19"></script>
+<script src="finanzas.js?v=19"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1509,6 +1513,9 @@ $('#bPushOff').onclick = async () => {
 };
 $('#bPushProbar').onclick = async () => { (await navigator.serviceWorker.ready).showNotification('Nexo', {body:'Así te llegarán los avisos.', icon:'icono-192.png', badge:'aviso-96.png'}); };
 $('#bUbic').onclick = pideUbicacion;
+$('#personaIn').addEventListener('change', () => ajuste('persona', $('#personaIn').value));
+$('#saludoIn').addEventListener('change', () => ajuste('saludo', $('#saludoIn').checked));
+$('#sonidosIn').addEventListener('change', () => { ajuste('sonidos', $('#sonidosIn').checked); if($('#sonidosIn').checked) pip('ok'); });
 $('#fHab').addEventListener('submit', e => { e.preventDefault(); const n = $('#habIn').value.trim(); if(!n) return; $('#habIn').value = ''; ejecuta({tipo:'habito_nuevo', nombre:Nombre(n)}, false); });
 $('#bCiudad').onclick = async () => { const q = $('#ciudadIn').value.trim(); if(!q) return; try{ const n = await buscaCiudad(q); toast('Tiempo de ' + n); abreAjustes(); }catch(e){ toast(e.message); } };
 
@@ -1607,6 +1614,26 @@ function pintaResumen(){
   const htmlSug = sug.slice(0, 5).map(x => `<button data-sug="${esc(x)}">${esc(x)}</button>`).join('');
   if($('#sugerencias').innerHTML !== htmlSug) $('#sugerencias').innerHTML = htmlSug;
 }
+let giroEstado = 0;
+function frasesEstado(){
+  const h = hoyISO(), hm = hhmm(new Date()), out = ['Todos los sistemas en línea'];
+  const rec = db.rutinas.filter(r => tocaRutina(r, h)).flatMap(r => r.horas.filter(x => x > hm && !rutHecha(r, x, h)).map(x => ({x, t:r.titulo}))).sort((a, b) => a.x.localeCompare(b.x))[0];
+  const ev = eventosDia(h).filter(e => e.hora && !e.todoDia && e.hora > hm)[0];
+  const prox = [rec && {x:rec.x, t:rec.t}, ev && {x:ev.hora, t:ev.titulo}].filter(Boolean).sort((a, b) => a.x.localeCompare(b.x))[0];
+  if(prox) out.push(`Próximo: ${prox.t} a las ${prox.x}`);
+  if(banco?.cuentas?.length) out.push(`Vigilando ${banco.cuentas.length} cuenta${banco.cuentas.length > 1 ? 's' : ''} bancaria${banco.cuentas.length > 1 ? 's' : ''}`);
+  if(tiempo?.actual && db.ajustes.ubic) out.push(`${Math.round(tiempo.actual.temp)}° en ${db.ajustes.ubic.lugar || 'tu zona'}`);
+  if(sync?.gist && !syncErr) out.push('Sincronización al día');
+  const al = alertas().length; if(al) out.push(`${al} alerta${al > 1 ? 's' : ''} de gastos por revisar`);
+  return out;
+}
+setInterval(() => {
+  if(document.hidden || document.body.classList.contains('oyendo') || persona() !== 'asistente') return;
+  const fr = frasesEstado(), el = $('#estadoAsist');
+  giroEstado = (giroEstado + 1) % (fr.length + 1);
+  el.style.opacity = 0;
+  setTimeout(() => { if(giroEstado === fr.length) pintaResumen(); else el.innerHTML = '<b>Nexo</b> · ' + esc(fr[giroEstado]); el.style.opacity = 1; }, 300);
+}, 7000);
 $('#sugerencias').addEventListener('click', e => { const b = e.target.closest('[data-sug]'); if(b) ejecutaTexto(b.dataset.sug, false); });
 
 /* actividad reciente (de este aparato) */
@@ -1774,13 +1801,101 @@ function describe(a){
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
     case 'compra': return chip('Compra', 'compra') + ' ' + a.items.map(esc).join(', ');
     case 'nota': return chip('Nota', 'nota') + ' ' + esc(a.texto.slice(0, 80));
-    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', prevision:'previsión de gastos', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
+    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', prevision:'previsión de gastos', parte:'parte del día', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
     case 'deshacer': return chip('Deshacer', 'deshacer') + (pila.length ? ' ' + esc(pila[pila.length - 1].desc) : ' nada que deshacer');
     case 'ayuda': return chip('Ayuda', 'ayuda');
   }
   return '';
 }
+/* ================= parte del día («buenos días», «ponme al día») ================= */
+function parteDia(){
+  const d = new Date(), h = hoyISO(), hm = hhmm(d), hr = d.getHours(), T = tratoActual();
+  const saludo = (hr < 6 ? 'Buenas noches' : hr < 14 ? 'Buenos días' : hr < 21 ? 'Buenas tardes' : 'Buenas noches') + (T ? ', ' + T : '') + '.';
+  const frases = [`Son las ${hm}.`];
+  if(tiempo?.actual && db.ajustes.ubic){
+    const [, txt] = WMO(tiempo.actual.code), ll = lluviaDia();
+    frases.push(`En ${db.ajustes.ubic.lugar || 'tu zona'}, ${Math.round(tiempo.actual.temp)}° y ${txt.toLowerCase()}${ll ? `; lluvia desde las ${ll.desde}, mejor coge paraguas` : ''}.`);
+  }
+  const quedan = eventosDia(h).filter(e => e.todoDia || !e.hora || e.hora > hm);
+  const recs = db.rutinas.filter(r => tocaRutina(r, h)).flatMap(r => r.horas.filter(x => x > hm && !rutHecha(r, x, h)).map(x => ({x, t:r.titulo}))).sort((a, b) => a.x.localeCompare(b.x));
+  frases.push(quedan.length ? `Te queda${quedan.length > 1 ? 'n' : ''} ${quedan.length === 1 ? 'una cosa' : quedan.length + ' cosas'} en la agenda: ${lista(quedan.slice(0, 3).map(e => e.titulo + (e.hora && !e.todoDia ? ' a las ' + e.hora : '')))}.` : 'Agenda libre el resto del día.');
+  if(recs.length) frases.push(`Próximo recordatorio: ${recs[0].t} a las ${recs[0].x}.`);
+  const atras = pendientes().filter(t => t.fecha && t.fecha < h).length, hoyT = pendientes().filter(t => t.fecha === h).length;
+  if(atras || hoyT) frases.push(`${hoyT ? `${hoyT} tarea${hoyT > 1 ? 's' : ''} para hoy` : ''}${hoyT && atras ? ' y ' : ''}${atras ? `${atras} atrasada${atras > 1 ? 's' : ''}` : ''}.`.replace(/^./, x => x.toUpperCase()));
+  const pagos = db.gastos.filter(g => g.previsto && g.fecha === h);
+  if(pagos.length) frases.push(`Hoy se paga ${lista(pagos.map(g => g.concepto + ' (' + eur0(g.importe) + ')'))}.`);
+  const pr = +db.ajustes.presupuesto || 0, mes = gastadoEntre(h.slice(0, 8) + '01', h);
+  if(mes) frases.push(`Este mes llevas ${eur0(mes)}${pr ? ` (${Math.round(mes / pr * 100)} % del presupuesto)` : ''}.`);
+  const al = alertas().length; if(al) frases.push(`Hay ${al} alerta${al > 1 ? 's' : ''} de gastos que revisar.`);
+  if(hr >= 18){ const faltan = db.habitos.filter(x => !regHab(x.id, h)); if(faltan.length) frases.push(`Hábitos pendientes: ${lista(faltan.map(x => x.nombre))}.`); }
+  const texto = saludo + ' ' + frases.join(' ');
+  return {texto, html:`<b>${esc(saludo)}</b> ${esc(frases.join(' '))} <button data-escucha>🔊 Escuchar</button>`};
+}
+// saludo con el parte al abrir Nexo (como mucho cada 3 horas)
+function saludoAuto(){
+  if(persona() !== 'asistente' || db.ajustes.saludo === false || document.body.classList.contains('bloqueado')) return;
+  if(Date.now() - (+lsGet('nexo.saludo') || 0) < 3 * 3600e3) return;
+  lsSet('nexo.saludo', String(Date.now()));
+  tipoActual = 'saludo'; const p = parteDia(); responde(p.html, false);
+  clearTimeout(responde.t); responde.t = setTimeout(() => { if(!$('#respuesta').matches(':hover')){ $('#respuesta').innerHTML = ''; medirMando(); } }, 45000);
+}
+$('#respuesta').addEventListener('click', e => { if(e.target.closest('[data-escucha]')){ despiertaVoz(); habla(parteDia().texto, true); } });
+
+/* ================= personalidad de Nexo: asistente con estilo ================= */
+const persona = () => db.ajustes.persona || 'asistente';
+// cómo te llama: «señor», «señora», tu nombre (por defecto, si lo has puesto) o nada
+const tratoActual = () => { const t = vozCfg().trato; return t === 'ninguno' ? '' : t === 'señor' || t === 'señora' ? t : (db.ajustes.nombre || ''); };
+const alAzar = arr => arr[Math.floor(Math.random() * arr.length)];
+const ACCIONES = new Set(['evento', 'tarea', 'gasto', 'ingreso', 'compra', 'nota', 'hecho', 'habito_nuevo', 'rutina', 'borrar']);
+let tipoActual = null;
+function estilo(t){
+  if(persona() !== 'asistente' || !t) return t;
+  const T = tratoActual(), c = T ? ', ' + T : '';
+  const REGLAS = [
+    [/^Apuntado: /, () => alAzar([`Hecho${c}. He apuntado `, `Listo${c}. Queda apuntado `])],
+    [/^Tarea: /, () => alAzar([`Anotado${c}: `, `Entendido${c}. Tarea: `])],
+    [/^Gasto de /, () => `Registrado${c}: gasto de `],
+    [/^Ingreso de /, () => alAzar([`Buenas noticias${c}: ingreso de `, `Registrado${c}: ingreso de `])],
+    [/^(Pago|Ingreso) previsto: /, m => `Previsto${c}. ${m}`],
+    [/^A la compra: /, () => `Añadido a la lista de la compra${c}: `],
+    [/^Nota guardada\./, () => `Guardado en tus notas${c}.`],
+    [/^Marcado /, () => alAzar([`Bien hecho${c}. Marcado `, `Excelente${c}. Marcado `])],
+    [/^Tarea hecha: /, () => `Tachado${c}: `],
+    [/^Recordatorio: /, () => `Entendido${c}. Recordatorio programado: `],
+    [/^Nuevo hábito: /, () => `Hecho${c}. Nuevo hábito: `],
+    [/^Borrados? /, m => `Hecho${c}. ${m}`],
+    [/^Deshecho: /, () => `Deshecho${c}: `],
+    [/^No te he entendido\./, () => `Disculpa${c}, no lo he entendido.`],
+    [/^No encuentro /, () => 'Me temo que no encuentro '],
+    [/^No hay nada que deshacer\./, () => `No hay nada que deshacer${c}.`],
+  ];
+  for(const [rx, f] of REGLAS){
+    const m = t.match(rx);
+    if(m){
+      t = t.replace(rx, f(m[0]));
+      if(ACCIONES.has(tipoActual) && !/presupuesto|constancia|así se empieza/.test(t) && Math.random() < .25){ const extra = ' ' + alAzar(['¿Algo más?', 'Lo tengo controlado.', 'A tu disposición.']); const i = t.indexOf(' <button'); t = i >= 0 ? t.slice(0, i) + extra + t.slice(i) : t + extra; }
+      return t;
+    }
+  }
+  if(tipoActual === 'consulta' && T && Math.random() < .5 && !/^</.test(t)) t = `${Nombre(T)}, ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+  return t;
+}
+// sonidos suaves al confirmar una orden y al empezar a escuchar
+let ctxAudio = null;
+function pip(tipo){
+  if(db.ajustes.sonidos === false) return;
+  try{
+    ctxAudio ||= new (window.AudioContext || window.webkitAudioContext)();
+    const notas = tipo === 'escucha' ? [660, 990] : tipo === 'error' ? [440, 330] : [880, 1320];
+    notas.forEach((f, i) => {
+      const o = ctxAudio.createOscillator(), g = ctxAudio.createGain(), t0 = ctxAudio.currentTime + i * .09;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.05, t0 + .015); g.gain.exponentialRampToValueAtTime(.0001, t0 + .16);
+      o.connect(g).connect(ctxAudio.destination); o.start(t0); o.stop(t0 + .17);
+    });
+  }catch{}
+}
 function responde(html, voz, texto){
+  html = estilo(html); if(texto) texto = estilo(texto);
   $('#respuesta').innerHTML = html;
   medirMando();
   if(voz && db.ajustes.voz !== false) habla(texto || $('#respuesta').textContent.replace('Deshacer', ''));
@@ -1794,7 +1909,7 @@ function ejecutaTexto(txt, voz){
   txt = txt.trim();
   if(!txt) return;
   const a = P.interpreta(txt);
-  if(!a){ responde('No te he entendido. Escribe <b>ayuda</b> para ver ejemplos.', voz); return; }
+  if(!a){ tipoActual = 'error'; pip('error'); responde('No te he entendido. Escribe <b>ayuda</b> para ver ejemplos.', voz); return; }
   // el permiso de Google se pide aquí, aún dentro del toque o la tecla
   let permiso = null;
   if(a.tipo === 'evento' && gConfig() && !gValido() && !voz) permiso = pideToken().catch(() => null);
@@ -1804,6 +1919,8 @@ function ejecutaTexto(txt, voz){
 }
 async function ejecuta(a, voz, permiso){
   const h = hoyISO();
+  tipoActual = a.tipo;
+  if(ACCIONES.has(a.tipo)) pip('ok');
   { const r = {evento:() => `Evento: ${a.titulo} · ${nombreDia(a.fecha)}${a.hora ? ' ' + a.hora : ''}`, tarea:() => 'Tarea: ' + a.titulo, rutina:() => 'Recordatorio: ' + a.titulo, gasto:() => `${a.fecha > h ? 'Pago previsto' : 'Gasto'}: ${eur(a.importe)} · ${a.concepto}`, ingreso:() => `Ingreso: ${eur(a.importe)} · ${a.concepto}`, compra:() => 'Compra: ' + a.items.join(', '), nota:() => 'Nota guardada', habito_nuevo:() => 'Nuevo hábito: ' + a.nombre, hecho:() => 'Hecho: ' + a.texto, deshacer:() => pila.length ? 'Deshecho: ' + pila[pila.length - 1].desc : null}[a.tipo];
     const txt = r && r(); if(txt) registra(a.tipo === 'habito_nuevo' ? 'habito' : a.tipo, txt); }
   switch(a.tipo){
@@ -1841,7 +1958,7 @@ async function ejecuta(a, voz, permiso){
       const pr = +db.ajustes.presupuesto || 0;
       responde(conDeshacer(a.tipo === 'ingreso'
         ? `Ingreso de <b>${esc(eur(a.importe))}</b> · ${esc(a.concepto)}.`
-        : `Gasto de <b>${esc(eur(a.importe))}</b> en ${esc(a.concepto)} (${esc(a.categoria)}). Este mes llevas ${esc(eur(mes))}${pr ? ' de ' + esc(eur0(pr)) : ''}.`), voz,
+        : `Gasto de <b>${esc(eur(a.importe))}</b> en ${esc(a.concepto)} (${esc(a.categoria)}). Este mes llevas ${esc(eur(mes))}${pr ? ' de ' + esc(eur0(pr)) : ''}.${persona() === 'asistente' && pr ? (mes > pr ? ' Ya hemos pasado el presupuesto: yo levantaría el pie del acelerador.' : mes > pr * .8 ? ' Vamos por más del 80 % del presupuesto; me permito sugerir algo de contención.' : '') : ''}`), voz,
         a.tipo === 'ingreso' ? `Ingreso de ${a.importe} euros apuntado.` : `Apuntado. Este mes llevas ${Math.round(mes)} euros.`);
       break;
     }
@@ -1873,7 +1990,7 @@ async function ejecuta(a, voz, permiso){
       if(ya){ responde(`Ya tienes el hábito «${esc(ya.nombre)}».`, voz); break; }
       const x = {id:uid(), nombre:a.nombre, creado:h};
       pon('habitos', x); pila.push({desc:`hábito «${a.nombre}»`, fn:() => quita('habitos', x.id)}); pinta();
-      responde(conDeshacer(`Nuevo hábito: <b>${esc(a.nombre)}</b>. Cuando lo hagas, dímelo («he …», «hecho: ${esc(a.nombre.toLowerCase())}») o toca su día en Tareas.`), voz, `Hábito ${a.nombre} creado.`);
+      responde(conDeshacer(`Nuevo hábito: <b>${esc(a.nombre)}</b>. Cuando lo hagas, dímelo («he …», «hecho: ${esc(a.nombre.toLowerCase())}») o márcalo en Hábitos.`), voz, `Hábito ${a.nombre} creado.`);
       break;
     }
     case 'hecho': {
@@ -1885,7 +2002,7 @@ async function ejecuta(a, voz, permiso){
         if(!ya) pila.push({desc:`marcar «${bh.x.nombre}»`, fn:() => marcaHab(bh.x.id, a.fecha, false)});
         pinta();
         const r = racha(bh.x.id);
-        responde(conDeshacer(`Marcado <b>${esc(bh.x.nombre)}</b>${esc(cuando)}. Racha: <b>${r} día${r === 1 ? '' : 's'}</b> · ${enSemana(bh.x.id)}/7 esta semana.`), voz, `Marcado ${bh.x.nombre}. Llevas ${r} día${r === 1 ? '' : 's'} seguido${r === 1 ? '' : 's'}.`);
+        responde(conDeshacer(`Marcado <b>${esc(bh.x.nombre)}</b>${esc(cuando)}. Racha: <b>${r} día${r === 1 ? '' : 's'}</b> · ${enSemana(bh.x.id)}/7 esta semana.${persona() === 'asistente' && r >= 7 && r % 7 === 0 ? ' ' + (r / 7) + (r === 7 ? ' semana' : ' semanas') + ' seguidas: impresionante constancia.' : persona() === 'asistente' && r === 3 ? ' Tres días seguidos: así se empieza.' : ''}`), voz, `Marcado ${bh.x.nombre}. Llevas ${r} día${r === 1 ? '' : 's'} seguido${r === 1 ? '' : 's'}.`);
       }else if(bt && bt.s >= 0.5){
         const tarea = bt.x; tarea.hecha = true; tarea.hechaEn = Date.now(); pon('tareas', tarea);
         pila.push({desc:'marcar hecha', fn:() => { tarea.hecha = false; tarea.hechaEn = null; pon('tareas', tarea); }}); pinta();
@@ -1977,6 +2094,9 @@ function consulta(a, voz){
     const cs = db.compra.filter(c => !c.hecha).map(c => c.texto);
     responde(cs.length ? `En la lista de la compra: ${esc(lista(cs))}.` : 'La lista de la compra está vacía.', voz);
     ir('tareas');
+  }else if(a.que === 'parte'){
+    const p = parteDia();
+    responde(p.html, voz, p.texto);
   }else if(a.que === 'tiempo'){
     if(!db.ajustes.ubic){ responde('Aún no sé dónde estás. Toca el recuadro del tiempo o pon tu ciudad en Ajustes.', voz); return; }
     if(!tiempo?.dias){ responde('Todavía no tengo el tiempo; prueba en un momento.', voz); cargaTiempo(true); return; }
@@ -2057,6 +2177,7 @@ function vozEs(){
 }
 // tono de asistente: «Hecho, señor. He apuntado…»
 function conTrato(t){
+  if(persona() === 'asistente') return t;
   const c = vozCfg(); const tr = c.trato === 'nombre' ? (db.ajustes.nombre || '') : c.trato;
   if(!tr) return t;
   const min = s => s.charAt(0).toLowerCase() + s.slice(1);
@@ -2089,7 +2210,7 @@ if(!SR) $('#bMic').hidden = true;
 function escucha(){
   if(!SR) return;
   if(rec){ rec.stop(); return; }
-  despiertaVoz();
+  despiertaVoz(); pip('escucha');
   document.body.classList.add('oyendo'); $('#estadoAsist').innerHTML = '<b>Nexo</b> te escucha…';
   rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = true; rec.maxAlternatives = 1;
   let final = '';
@@ -2251,6 +2372,7 @@ function abreAjustes(){
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
   llenaVoces(); pintaPush(); pintaBloqueo();
+  $('#personaIn').value = persona(); $('#saludoIn').checked = db.ajustes.saludo !== false; $('#sonidosIn').checked = db.ajustes.sonidos !== false;
   $('#ubicTxt').textContent = db.ajustes.ubic ? `Tiempo de: ${db.ajustes.ubic.lugar || 'tu zona'}${db.ajustes.ubic.auto ? ' (ubicación del aparato: se actualiza si te mueves)' : ''}.` : 'Sin ubicación: pon tu ciudad o usa la del aparato.';
   if(sync?.gist){
     $('#mdUrl').textContent = `https://api.github.com/gists/${sync.gist}/comments`;
@@ -2339,7 +2461,7 @@ function bloquea(){
   pintaTeclado();
   if(c.huella) setTimeout(pideHuella, 250);
 }
-function desbloquea(){ document.body.classList.remove('bloqueado'); try{ sessionStorage.setItem('nexo.desb', '1'); }catch{} marcaActivo(); pinEscrito = ''; fallos = 0; medirMando(); }
+function desbloquea(){ setTimeout(saludoAuto, 400); document.body.classList.remove('bloqueado'); try{ sessionStorage.setItem('nexo.desb', '1'); }catch{} marcaActivo(); pinEscrito = ''; fallos = 0; medirMando(); }
 async function pideHuella(){
   const c = bqCfg(); if(!c?.huella || !document.body.classList.contains('bloqueado')) return;
   try{
@@ -2424,6 +2546,8 @@ document.addEventListener('pointerdown', e => {
 /* ================= arranque ================= */
 recategoriza(); pinta(); medirMando();
 if(bqCfg() && !window.__sinBloqueo) bloquea();
+setTimeout(saludoAuto, 1500);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(saludoAuto, 800); });
 setInterval(() => { pintaReloj(); }, 5000);
 setInterval(() => { pintaResumen(); pintaHoy(); pintaTiempo(); pintaActividad(); }, 60000);
 cargaTiempo(); actualizaUbicacion();

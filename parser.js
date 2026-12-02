@@ -307,6 +307,8 @@
     if (/^(deshacer|deshaz|borra(?:r)? (?:lo )?ultimo|anula(?:r)?(?: lo ultimo)?|me he equivocado)\b/.test(b)) return { tipo: 'deshacer' };
     if (/^(ayuda|que (?:puedes|sabes) hacer|comandos|como funciona)\b/.test(b)) return { tipo: 'ayuda' };
 
+    if (/^(buenos dias|buenas tardes|buenas noches|hola|hey|oye)( nexo)?[.!,]*$|^(dame el |el )?parte( del dia)?\b|^(resumen|informe) del dia\b|^ponme al dia\b|^que hay hoy\b|^como va el dia\b|^novedades\b/.test(b)) return { tipo: 'consulta', que: 'parte' };
+
     // borrar en bloque: «quita todas las tareas de Venon», «cancela la cita del dentista», «vacía la compra»
     const mb = /^(?:quiero |puedes |por favor )?(?:quita(?:r|me)?|borra(?:r|me)?|elimina(?:r|me)?|cancela(?:r|me)?|vacia(?:r)?|limpia(?:r)?|anula(?:r)?)\s+(?:todas?\s+|todos?\s+)?(?:las\s+|los\s+|la\s+|el\s+|mis\s+|lo\s+)?(tareas?|pendientes?|eventos?|citas?|recordatorios?|avisos?|alarmas?|repetidos?|notas?|gastos?|(?:lista de (?:la )?)?compras?|todo)?\b\s*(hechas|completadas|terminadas|tachadas)?\s*(?:(?:de|del|de la|con|que sean?|sobre|que pongan?|que digan?|llamad[oa]s?|lo de)\s+)?(.*)$/.exec(b);
     if (mb && (mb[1] || mb[3])) {
