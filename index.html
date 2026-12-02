@@ -283,6 +283,8 @@ body[data-tab=agenda] .cal button{aspect-ratio:2.1}
 
 /* compra */
 .compra{display:flex;flex-wrap:wrap;gap:7px}
+.duda{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;color:var(--dim)}
+.duda button{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line2);background:rgba(110,160,255,.08);color:var(--txt)}
 .compra button{font-size:14px;padding:7px 14px}
 .compra button{border:1px solid var(--line);background:rgba(16,30,62,.55);border-radius:99px;padding:5px 13px;font-size:13px}
 .compra button:hover{border-color:var(--line2)}
@@ -485,6 +487,13 @@ body.bloqueado .bloqueo{display:grid;position:fixed;inset:0;z-index:200;place-it
 dialog{border:1px solid var(--line2);border-radius:18px;background:linear-gradient(180deg,#0b1835,#060e22);color:var(--txt);padding:0;width:min(580px,94vw);max-height:90vh;box-shadow:0 30px 80px -20px rgba(0,0,0,.9)}
 dialog::backdrop{background:rgba(1,4,12,.7);backdrop-filter:blur(4px)}
 .dlg{padding:22px 24px;overflow:auto;max-height:90vh}
+.pestAj{display:flex;gap:6px;overflow-x:auto;margin:0 -4px 6px;padding:2px 4px 8px;border-bottom:1px solid var(--line2);scrollbar-width:none}
+.pestAj::-webkit-scrollbar{display:none}
+.pestAj button{flex:none;border:1px solid transparent;background:none;color:var(--dim);padding:7px 13px;border-radius:999px;font-size:13.5px}
+.pestAj button:focus:not(:focus-visible){outline:none}
+.pestAj button.on{background:rgba(110,160,255,.14);border-color:var(--line2);color:var(--txt)}
+#dAjustes .dlg{min-height:min(560px,80vh)}
+#dAjustes .fueraAj{display:none!important}
 .dlg h3{margin:0 0 16px;font:600 18px Sora,sans-serif}
 .dlg h4{margin:22px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--azul)}
 .campo{display:grid;gap:5px;margin-bottom:12px}
@@ -541,7 +550,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   #bAjustesTop{display:grid}
   .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:0 12px calc(var(--mando-h) + 18px)}
   .panel{backdrop-filter:none;padding:16px}
-  body[data-tab=inicio] #pHero{order:0} body[data-tab=inicio] #pTiempo{order:1} body[data-tab=inicio] #pDia{order:2} body[data-tab=inicio] #pHoy{order:3} body[data-tab=inicio] #pHabitos{order:4} body[data-tab=inicio] #pActividad{order:5}
+  body[data-tab=inicio] #pHero{order:0} body[data-tab=inicio] #pHoy{order:1} body[data-tab=inicio] #pTiempo{order:2} body[data-tab=inicio] #pDia{order:3} body[data-tab=inicio] #pHabitos{order:4} body[data-tab=inicio] #pActividad{order:5}
   body[data-tab=inicio] #pAgenda{display:none}
   body[data-tab=gastos] #pDia,body[data-tab=gastos] #pActividad,body[data-tab=notas] #pActividad,body[data-tab=notas] #pTiempo,body[data-tab=agenda] #pHoy,body[data-tab=agenda] #pHabitos,body[data-tab=habitos] #pActividad{display:none}
   .hero{grid-template-columns:1fr 120px;min-height:0;padding:20px 18px;gap:6px}
@@ -578,6 +587,9 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .hab .dias7{order:5;width:100%;justify-content:flex-end;padding:2px 0 0 34px}
   .hab .txt small{white-space:nowrap}
   #pTiempo,.reloj{min-height:190px}
+  body[data-tab=inicio] :is(#pTiempo,.reloj){min-height:128px}
+  body[data-tab=inicio] .hero{padding:16px 16px 14px}
+  body[data-tab=inicio] .hero h1{font-size:21px;margin-bottom:6px}
   .notas{grid-template-columns:1fr}
 }
 
@@ -761,7 +773,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </section>
 
     <section class="panel" id="pAgenda">
-      <div class="ph"><span class="ico"><svg><use href="#i-agenda"/></svg></span><h2>Agenda</h2><span class="num" id="numTareas" title="Tareas pendientes"></span><div class="mas"><button class="mini" id="bHoyCal">Hoy</button><button class="mini" id="bRefG" title="Actualizar Google Calendar" hidden>Actualizar</button></div></div>
+      <div class="ph"><span class="ico"><svg><use href="#i-agenda"/></svg></span><h2>Agenda</h2><span class="num" id="numTareas" title="Tareas pendientes"></span><div class="mas"><button class="mini" id="bMasEv">+ Evento</button><button class="mini" id="bMasTa">+ Tarea</button><button class="mini" id="bHoyCal">Hoy</button><button class="mini" id="bRefG" title="Actualizar Google Calendar" hidden>Actualizar</button></div></div>
       <div id="avisoG"></div>
       <div class="mes"><button class="flecha" id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button class="flecha" id="calSig" aria-label="Mes siguiente">›</button></div>
       <div class="cal" id="cal"></div>
@@ -789,7 +801,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </section>
 
     <section class="panel" id="pGastos">
-      <div class="ph"><span class="ico" style="color:var(--warn);background:rgba(255,181,71,.12)"><svg><use href="#i-gastos"/></svg></span><h2>Gastos</h2><div class="mas mesG"><button class="flecha" id="gAnt" aria-label="Mes anterior">‹</button><span class="etq" id="gMes"></span><button class="flecha" id="gSig" aria-label="Mes siguiente">›</button></div></div>
+      <div class="ph"><span class="ico" style="color:var(--warn);background:rgba(255,181,71,.12)"><svg><use href="#i-gastos"/></svg></span><h2>Gastos</h2><button class="mini" id="bMasGa" style="margin-left:8px">+ Gasto</button><div class="mas mesG"><button class="flecha" id="gAnt" aria-label="Mes anterior">‹</button><span class="etq" id="gMes"></span><button class="flecha" id="gSig" aria-label="Mes siguiente">›</button></div></div>
       <div id="cuentas"></div>
       <div class="cifras">
         <div class="cifra g1"><span>Gastado</span><b id="gTot">0 €</b></div>
@@ -829,7 +841,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </section>
 
     <section class="panel" id="pNotas">
-      <div class="ph"><span class="ico"><svg><use href="#i-notas"/></svg></span><h2>Notas</h2></div>
+      <div class="ph"><span class="ico"><svg><use href="#i-notas"/></svg></span><h2>Notas</h2><div class="mas"><button class="mini" id="bMasNo">+ Nota</button></div></div>
       <div class="notas" id="notas"></div>
     </section>
   </main>
@@ -849,6 +861,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
 <dialog id="dAjustes"><div class="dlg">
   <h3>Ajustes</h3>
+  <div class="pestAj" id="pestAj" role="tablist"></div>
 
   <h4>Sincronizar PC y móvil</h4>
   <div id="syncOn" hidden>
@@ -966,7 +979,10 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <p style="font-size:12px;color:var(--dim)">Para más voces: Ajustes de Android → Salida de texto a voz → motor de Google → instalar voces de español. Las voces «de red» suelen sonar más naturales.</p>
 
   <h4>Copia</h4>
-  <div class="botones"><button class="btn" id="bExport">Descargar copia (JSON)</button></div>
+  <p style="font-size:13px;color:var(--dim);margin:0 0 6px">Cada domingo se guarda sola una copia en tu nota de GitHub (las 6 últimas). Recuperar no borra nada: solo vuelve a poner lo que falte o haya cambiado.</p>
+  <div class="botones"><button class="btn" id="bExport">Descargar copia (JSON)</button><button class="btn" id="bRestArch">Recuperar de un archivo</button><input type="file" id="restArch" accept=".json,application/json" hidden></div>
+  <div class="botones" style="margin-top:0"><select id="restLista" style="flex:1;background:#050f24;border:1px solid var(--line2);border-radius:10px;padding:8px;color:var(--txt)"><option value="">Copias automáticas…</option></select><button class="btn" id="bRestGist">Recuperar</button></div>
+  <p id="restEstado" style="font-size:13px;margin:4px 0 0"></p>
 
   <div class="botones" style="justify-content:flex-end"><button class="btn pri" id="bCerrarAj">Cerrar</button></div>
 </div></dialog>
@@ -974,8 +990,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 <div id="toast"></div>
 <div class="alarma" id="alarma"><div class="caja"><div>⏰</div><h2 id="alarmaTxt">¡Tiempo!</h2><button class="btn pri" id="bAlarmaOk">Parar</button></div></div>
 
-<script src="parser.js?v=25"></script>
-<script src="finanzas.js?v=25"></script>
+<script src="parser.js?v=26"></script>
+<script src="finanzas.js?v=26"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1029,7 +1045,7 @@ function merge(a, b){
   a = normaliza(a); b = normaliza(b);
   const out = vacio(), viejo = Date.now() - 120 * 864e5;
   for(const [k, v] of [...Object.entries(a.borrados), ...Object.entries(b.borrados)]) if(v > viejo) out.borrados[k] = Math.max(out.borrados[k] || 0, v);
-  out.ajustes = (b.ajustes.t || 0) > (a.ajustes.t || 0) ? b.ajustes : a.ajustes;
+  out.ajustes = mezclaAjustes(a.ajustes, b.ajustes);
   out.push = {...a.push};
   for(const [k, v] of Object.entries(b.push)) if(!out.push[k] || (v?.t || 0) > (out.push[k]?.t || 0)) out.push[k] = v;
   for(const c of COLS){
@@ -1039,9 +1055,24 @@ function merge(a, b){
   }
   return out;
 }
-function pon(col, item){ item.t = Date.now(); const i = db[col].findIndex(x => x.id === item.id); if(i >= 0) db[col][i] = item; else db[col].push(item); guarda(); }
+// cada ajuste lleva su propia hora (_t), así cambiar la voz en el móvil y el presupuesto en el PC no se pisan
+function mezclaAjustes(a, b){
+  const ta = k => a._t?.[k] ?? a.t ?? 0, tb = k => b._t?.[k] ?? b.t ?? 0;
+  const out = {t:Math.max(a.t || 0, b.t || 0), _t:{}};
+  const claves = new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(a._t || {}), ...Object.keys(b._t || {})]);
+  for(const k of claves){
+    if(k === 't' || k === '_t') continue;
+    let gana = tb(k) > ta(k) ? b : a;
+    const otro = gana === a ? b : a;
+    if(!(k in gana) && !(k in (gana._t || {})) && k in otro) gana = otro;   // que falte sin hora propia no es borrarlo
+    out._t[k] = Math.max(ta(k), tb(k));
+    if(k in gana) out[k] = gana[k];
+  }
+  return out;
+}
+function pon(col, item){ delete item.nueva; item.t = Date.now(); const i = db[col].findIndex(x => x.id === item.id); if(i >= 0) db[col][i] = item; else db[col].push(item); guarda(); }
 function quita(col, id){ db[col] = db[col].filter(x => x.id !== id); db.borrados[id] = Date.now(); guarda(); }
-function ajuste(k, v){ db.ajustes = {...db.ajustes, [k]:v, t:Date.now()}; guarda(); }
+function ajuste(k, v){ const t = Date.now(); db.ajustes = {...db.ajustes, [k]:v, t, _t:{...(db.ajustes._t || {}), [k]:t}}; if(v === undefined) delete db.ajustes[k]; guarda(); }
 
 /* ================= sincronización (gist de GitHub, la misma cuenta que Shiori) ================= */
 const SKEY = 'nexo.sync', GIST_DESC = 'Nexo (sincronización)', GIST_FILE = 'nexo.json';
@@ -1382,11 +1413,11 @@ async function guardaPosicion(p){
   return lugar;
 }
 function pideUbicacion(){
-  if(!navigator.geolocation){ abreAjustes(); return; }
+  if(!navigator.geolocation){ abreAjustes('General'); return; }
   navigator.geolocation.getCurrentPosition(async p => {
     const lugar = await guardaPosicion(p); toast('Tiempo de ' + lugar);
     if($('#dAjustes').open) abreAjustes();
-  }, () => { toast('Sin permiso de ubicación: pon tu ciudad en Ajustes'); abreAjustes(); }, {timeout:10000, maximumAge:600000});
+  }, () => { toast('Sin permiso de ubicación: pon tu ciudad en Ajustes'); abreAjustes('General'); }, {timeout:10000, maximumAge:600000});
 }
 // Si usas la ubicación del aparato, al abrir Nexo mira si te has movido (sin volver a pedir permiso)
 async function actualizaUbicacion(){
@@ -1952,6 +1983,19 @@ $('#fCompra').addEventListener('submit', e => {
   const a = P.interpreta('comprar ' + v);
   if(a?.tipo === 'compra'){ ejecuta(a, false); $('#compraIn').value = ''; }
 });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-era]'); if(!b) return;
+  const [que, id] = b.dataset.era.split('|'), t = db.tareas.find(x => x.id === id);
+  b.closest('.duda')?.remove();
+  if(!t){ toast('Esa tarea ya no está'); return; }
+  quita('tareas', id); pila.pop();
+  if(que === 'nada'){ pinta(); responde('Descartado. No he apuntado nada.', false); return; }
+  ejecuta(que === 'nota' ? {tipo:'nota', texto:t.titulo} : {tipo:'compra', items:[t.titulo]}, false);
+});
+$('#bMasEv').onclick = () => editar('evento', {id:uid(), titulo:'', fecha:diaSel || hoyISO(), hora:null, fin:null, nueva:true});
+$('#bMasTa').onclick = () => editar('tarea', {id:uid(), titulo:'', fecha:diaSel && diaSel !== hoyISO() ? diaSel : null, hora:null, hecha:false, nueva:true});
+$('#bMasGa').onclick = () => editar('gasto', {id:uid(), importe:'', concepto:'', categoria:'Otros', ingreso:false, fecha:hoyISO(), cuando:Date.now(), nueva:true});
+$('#bMasNo').onclick = () => editar('nota', {id:uid(), texto:'', creada:Date.now(), nueva:true});
 $('#bNuevoCumple').onclick = () => editar('cumple', {id:uid(), nombre:'', fecha:'', ideas:[], nueva:true});
 $('#conversaIn').addEventListener('change', () => ajuste('conversa', $('#conversaIn').checked));
 $('#personaIn').addEventListener('change', () => ajuste('persona', $('#personaIn').value));
@@ -2002,7 +2046,12 @@ let calMes = (() => { const d = new Date(); return new Date(d.getFullYear(), d.g
 let diaSel = hoyISO();
 let gMes = hoyISO().slice(0, 7);
 
-function pinta(){ pintaReloj(); pintaResumen(); pintaTiempo(); pintaActividad(); pintaHoy(); pintaAgenda(); pintaTareas(); pintaGastos(); pintaNotas(); pintaEstado(); }
+// los paneles pesados solo se pintan si se ven; si no, quedan pendientes hasta que se abra su pestaña
+const porPintar = new Map();
+const oculto = sel => { const el = $(sel); return !el || getComputedStyle(el).display === 'none'; };
+function siSeVe(sel, fn){ if(oculto(sel)){ porPintar.set(sel, fn); return; } porPintar.delete(sel); fn(); }
+function pintaPendientes(){ for(const [sel, fn] of [...porPintar]) if(!oculto(sel)){ porPintar.delete(sel); fn(); } }
+function pinta(){ pintaReloj(); pintaResumen(); pintaTiempo(); pintaActividad(); pintaHoy(); siSeVe('#pAgenda', pintaAgenda); pintaTareas(); siSeVe('#pGastos', pintaGastos); siSeVe('#pNotas', pintaNotas); pintaEstado(); }
 
 function pintaReloj(){
   const d = new Date();
@@ -2419,7 +2468,7 @@ async function ejecuta(a, voz, permiso){
     case 'tarea': {
       const t = {id:uid(), titulo:a.titulo, fecha:a.fecha, hora:a.hora, hecha:false};
       pon('tareas', t); pila.push({desc:`tarea «${a.titulo}»`, fn:() => quita('tareas', t.id)}); pinta();
-      responde(conDeshacer(`Tarea: <b>${esc(a.titulo)}</b>${a.fecha ? ' para ' + esc(nombreDia(a.fecha)) : ''}${a.hora ? ' a las ' + esc(a.hora) : ''}.`), voz, `Tarea apuntada: ${a.titulo}.`);
+      responde(conDeshacer(`Tarea: <b>${esc(a.titulo)}</b>${a.fecha ? ' para ' + esc(nombreDia(a.fecha)) : ''}${a.hora ? ' a las ' + esc(a.hora) : ''}.`) + (a.adivinada && !lote ? `<div class="duda">¿Era otra cosa? <button data-era="nota|${t.id}">📝 Nota</button><button data-era="compra|${t.id}">🛒 Compra</button><button data-era="nada|${t.id}">✕ Nada</button></div>` : ''), voz, a.adivinada ? `Lo apunto como tarea: ${a.titulo}. Si era otra cosa, dímelo.` : `Tarea apuntada: ${a.titulo}.`);
       break;
     }
     case 'gasto': case 'ingreso': {
@@ -2896,7 +2945,7 @@ $('#bHoyCal').onclick = () => { diaSel = hoyISO(); const d = new Date(); calMes 
 $('#bRefG').onclick = () => { if(!gConfig()) abreAjustes(); else if(!gValido()) renuevaG(); else gRefresca().then(() => toast('Agenda actualizada')); };
 $('#gAnt').onclick = () => { const [y, m] = gMes.split('-').map(Number); gMes = iso(new Date(y, m - 2, 1)).slice(0, 7); pintaGastos(); };
 $('#gSig').onclick = () => { const [y, m] = gMes.split('-').map(Number); gMes = iso(new Date(y, m, 1)).slice(0, 7); pintaGastos(); };
-$('#pNube').onclick = () => sync?.gist ? syncNow(true) : abreAjustes();
+$('#pNube').onclick = () => sync?.gist ? syncNow(true) : abreAjustes('General');
 $('#pGoogle').onclick = () => !gConfig() ? abreAjustes() : !gValido() ? renuevaG() : gRefresca().then(() => toast('Agenda actualizada'));
 function renuevaG(){ pideToken().then(gRefresca).catch(e => toast(e.message)); }
 
@@ -2922,7 +2971,7 @@ function editar(tipo, o){
   const inp = (n, v, t = 'text', extra = '') => `<input name="${n}" type="${t}" value="${esc(v ?? '')}" ${extra}>`;
   let html = '';
   if(tipo === 'tarea') html = `<h3>Tarea</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Hora', inp('hora', o.hora, 'time'))}</div>`;
-  if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso || !db.fichas.length ? '' : campoFichas(o)}${o.ingreso ? '' : campo('¿Contar en la previsión?', `<select name="extra"><option value="auto">Que lo decida Nexo${esExtra(o, new Set(fijosDetectados().map(f => f.key))) ? ' (ahora: extraordinario)' : ' (ahora: normal)'}</option><option value="no" ${o.extra === false ? 'selected' : ''}>Sí, es un gasto normal</option><option value="si" ${o.extra === true ? 'selected' : ''}>No, es extraordinario</option></select>`)}${o.ingreso ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
+  if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${o.nueva ? '' : detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso || !db.fichas.length ? '' : campoFichas(o)}${o.ingreso || o.nueva ? '' : campo('¿Contar en la previsión?', `<select name="extra"><option value="auto">Que lo decida Nexo${esExtra(o, new Set(fijosDetectados().map(f => f.key))) ? ' (ahora: extraordinario)' : ' (ahora: normal)'}</option><option value="no" ${o.extra === false ? 'selected' : ''}>Sí, es un gasto normal</option><option value="si" ${o.extra === true ? 'selected' : ''}>No, es extraordinario</option></select>`)}${o.ingreso || o.nueva ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
   if(tipo === 'ficha'){
     const filaC = (c, i) => `<div class="dos" style="grid-template-columns:2fr 1.3fr .8fr .8fr auto;align-items:end" data-fila-c><input type="hidden" name="c${i}_id" value="${esc(c.id || uid())}">${campo(i ? '' : 'Cuidado', inp('c' + i + '_n', c.nombre))}${campo(i ? '' : 'Próxima', inp('c' + i + '_f', c.proxima || '', 'date'))}${campo(i ? '' : 'Cada (meses)', inp('c' + i + '_c', c.cada || '', 'number', 'min="0" max="120"'))}${campo(i ? '' : 'Avisar (días)', inp('c' + i + '_a', c.avisar ?? 7, 'number', 'min="0" max="60"'))}<button type="button" class="mini" data-quita-c style="margin-bottom:12px">✕</button></div>`;
     html = `<h3>${iconoFicha(o)} Ficha · ${{mascota:'mascota', coche:'vehículo', casa:'casa'}[o.clase]}</h3>${campo('Nombre', inp('nombre', o.nombre, 'text', 'placeholder="' + (o.clase === 'mascota' ? 'Venon' : o.clase === 'coche' ? 'BMW o Yamaha' : 'Casa') + '"'))}
@@ -2957,17 +3006,22 @@ function editar(tipo, o){
   html += `<div class="botones"><button class="btn pri" value="guardar">Guardar</button><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn peli" value="borrar" style="margin-left:auto">Borrar</button></div>`;
   f.innerHTML = html.replace('<h3>', '<h3 tabindex="-1" autofocus style="outline:none">');   // que no salte el teclado al abrir la ficha
   const d = $('#dEditar');
-  d.onclose = async () => {
-    const acc = d.returnValue; d.returnValue = '';
+  // se decide en el envío del formulario (llega con el mismo toque); Escape o tocar fuera solo cierra
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const acc = e.submitter?.value || '';
+    d.close();
     const fd = Object.fromEntries(new FormData(f));
     try{
       if(tipo === 'tarea'){
-        if(acc === 'borrar'){ quita('tareas', o.id); pila.push({desc:'borrar tarea', fn:() => pon('tareas', o)}); }
-        if(acc === 'guardar') pon('tareas', {...o, titulo:fd.titulo.trim() || o.titulo, fecha:fd.fecha || null, hora:fd.hora || null});
+        if(acc === 'borrar' && !o.nueva){ quita('tareas', o.id); pila.push({desc:'borrar tarea', fn:() => pon('tareas', o)}); }
+        if(acc === 'guardar' && (fd.titulo.trim() || !o.nueva)) pon('tareas', {...o, titulo:fd.titulo.trim() || o.titulo, fecha:fd.fecha || null, hora:fd.hora || null});
       }
       if(tipo === 'gasto'){
-        if(acc === 'borrar'){ quita('gastos', o.id); pila.push({desc:'borrar gasto', fn:() => pon('gastos', o)}); }
+        if(acc === 'borrar' && !o.nueva){ quita('gastos', o.id); pila.push({desc:'borrar gasto', fn:() => pon('gastos', o)}); }
         if(acc === 'guardar' && fd.fijo){ const k = claveGasto(o), id = 'f|' + k, ya = db.fijos.find(f => f.id === id); if(fd.fijo === 'auto'){ if(ya) quita('fijos', id); } else if(ya?.estado !== fd.fijo) pon('fijos', {id, key:k, estado:fd.fijo}); }
+        if(acc === 'guardar' && o.nueva && !(parseFloat(String(fd.importe).replace(',', '.')) > 0)){ toast('Sin importe: no lo guardo'); return; }
+        if(acc === 'guardar' && o.nueva && fd.categoria === 'Otros' && fd.concepto.trim()) fd.categoria = P.categoria(P.sinTildes(fd.concepto.toLowerCase())) || 'Otros';
         if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, ...(db.fichas.length && !ing ? {fichas:db.fichas.filter(x => fd['fx_' + x.id]).map(x => x.id)} : {}), ...(fd.extra ? {extra:fd.extra === 'auto' ? undefined : fd.extra === 'si'} : {}), editado:true, previsto:(fd.fecha || o.fecha) > hoyISO() || (!!o.previsto && !o.eb), concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
       }
       if(tipo === 'ficha'){
@@ -3008,7 +3062,7 @@ function editar(tipo, o){
         if(acc === 'guardar' && fd.nombre.trim()) pon('habitos', {...o, nombre:Nombre(fd.nombre.trim())});
       }
       if(tipo === 'nota'){
-        if(acc === 'borrar'){ quita('notas', o.id); pila.push({desc:'borrar nota', fn:() => pon('notas', o)}); }
+        if(acc === 'borrar' && !o.nueva){ quita('notas', o.id); pila.push({desc:'borrar nota', fn:() => pon('notas', o)}); }
         if(acc === 'guardar' && fd.texto.trim()) pon('notas', {...o, texto:fd.texto.trim()});
       }
       if(tipo === 'evento'){
@@ -3020,17 +3074,40 @@ function editar(tipo, o){
           const loc = db.eventos.find(x => x.id === o.id);
           if(acc === 'borrar' && loc){ quita('eventos', o.id); pila.push({desc:'borrar evento', fn:() => pon('eventos', loc)}); }
           if(acc === 'guardar' && loc) pon('eventos', {...loc, ...datos});
+          if(acc === 'guardar' && !loc && o.nueva && fd.titulo.trim()) pon('eventos', {id:o.id, aviso:false, ...datos});
         }
       }
     }catch(e){ toast(e.message === 'sin-permiso' ? 'Google pide permiso otra vez: pulsa «Renovar» en la agenda' : e.message); }
     pinta();
   };
   d.showModal();
+  if(o.nueva && tipo !== 'ficha' && tipo !== 'menu') setTimeout(() => f.querySelector('input:not([type=hidden]),textarea')?.focus(), 60);   // lo nuevo se escribe ya
 }
 
 /* ================= ajustes ================= */
-function abreAjustes(){
+const PEST_AJ = [['General', /^(Sincronizar|Tiempo|Copia)/], ['Voz', /^Personalidad/], ['Avisos', /^Avisos/], ['Dinero', /^Gastos/], ['Contactos', /^Contactos/], ['Seguridad', /^Bloqueo/]];
+(() => {
+  const dlg = $('#dAjustes .dlg'); let actual = null;
+  for(const el of [...dlg.children]){
+    if(el.id === 'pestAj' || el.tagName === 'H3') continue;
+    if(el.tagName === 'H4') actual = (PEST_AJ.find(([, rx]) => rx.test(el.textContent.trim())) || ['General'])[0];
+    if(el.querySelector('#bCerrarAj')) continue;   // «Cerrar» siempre a la vista
+    el.dataset.pest = actual || 'General';
+  }
+  $('#pestAj').innerHTML = PEST_AJ.map(([n]) => `<button type="button" role="tab" data-pest-aj="${n}">${n}</button>`).join('');
+  $('#pestAj').onclick = e => { const b = e.target.closest('[data-pest-aj]'); if(b) pestanaAj(b.dataset.pestAj); };
+})();
+function pestanaAj(n){
+  n = PEST_AJ.some(([x]) => x === n) ? n : 'General';
+  sessionStorage.setItem('nexo.pestAj', n);
+  $$('#pestAj [data-pest-aj]').forEach(b => { b.classList.toggle('on', b.dataset.pestAj === n); b.setAttribute('aria-selected', b.dataset.pestAj === n); });
+  $$('#dAjustes [data-pest]').forEach(el => el.classList.toggle('fueraAj', el.dataset.pest !== n));
+  $('#dAjustes .dlg').scrollTop = 0;
+}
+function abreAjustes(pest){
+  pestanaAj(typeof pest === 'string' ? pest : sessionStorage.getItem('nexo.pestAj') || 'General');
   $('#origen').textContent = location.origin;
+  $('#restEstado').textContent = ''; listaCopias();
   $('#syncOn').hidden = !sync?.gist; $('#syncOff').hidden = !!sync?.gist;
   $('#syncTxt').textContent = sync?.gist ? (syncErr ? 'Error: ' + syncErr : 'Sincronizado' + (sync.last ? ' ' + haceCuanto(sync.last) : '')) : '';
   $('#gOn').hidden = !gConfig(); $('#gOff').hidden = gConfig();
@@ -3104,6 +3181,43 @@ $('#bGFuera').onclick = () => {
   gTok = null; lsDel('nexo.gtok'); lsDel('nexo.gya'); gCache = {at:0, eventos:[], cals:{}}; guardaG(); ajuste('clientId', ''); pinta(); abreAjustes();
 };
 $$('[data-copia]').forEach(b => b.onclick = () => { navigator.clipboard?.writeText($('#' + b.dataset.copia).textContent).then(() => toast('Copiado')); });
+// recuperar: lo de la copia vuelve con hora nueva (gana al sincronizar); lo que tengas ahora y no esté en la copia se queda
+function recupera(copia){
+  const c = normaliza(copia), t = Date.now(); let n = 0;
+  for(const col of COLS) for(const it of c[col]){
+    const ya = db[col].find(x => x.id === it.id);
+    if(ya && JSON.stringify({...ya, t:0}) === JSON.stringify({...it, t:0})) continue;
+    delete db.borrados[it.id];
+    if(ya) Object.assign(ya, it, {t}); else db[col].push({...it, t});
+    n++;
+  }
+  guarda(); pinta(); return n;
+}
+const estadoRest = (txt, mal) => { $('#restEstado').textContent = txt; $('#restEstado').style.color = mal ? 'var(--mal)' : 'var(--ok)'; };
+$('#bRestArch').onclick = () => $('#restArch').click();
+$('#restArch').onchange = async () => {
+  const f = $('#restArch').files?.[0]; if(!f) return;
+  try{ const n = recupera(JSON.parse(await f.text())); estadoRest(n ? `✓ Recuperadas ${n} cosas.` : 'Ya lo tenías todo: no faltaba nada.'); }
+  catch{ estadoRest('Ese archivo no es una copia de Nexo.', true); }
+  $('#restArch').value = '';
+};
+async function listaCopias(){
+  if(!sync?.gist) return;
+  try{
+    const g = await gh('/gists/' + sync.gist);
+    const cop = Object.keys(g.files || {}).filter(k => /^copia-\d{4}-\d\d-\d\d\.json$/.test(k)).sort().reverse();
+    $('#restLista').innerHTML = '<option value="">' + (cop.length ? 'Copias automáticas…' : 'Aún no hay copias automáticas') + '</option>' + cop.map(k => `<option value="${k}">${Nombre(fDiaLargo.format(deISO(k.slice(6, 16))))}</option>`).join('');
+    $('#restLista')._g = g;
+  }catch{}
+}
+$('#bRestGist').onclick = async () => {
+  const k = $('#restLista').value; if(!k){ estadoRest('Elige primero una copia.', true); return; }
+  try{
+    const f = $('#restLista')._g.files[k];
+    const txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+    const n = recupera(JSON.parse(txt)); estadoRest(n ? `✓ Recuperadas ${n} cosas de la copia.` : 'Ya lo tenías todo: no faltaba nada.');
+  }catch{ estadoRest('No pude leer esa copia.', true); }
+};
 $('#bExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 1)], {type:'application/json'})); a.download = `nexo-${hoyISO()}.json`; a.click(); };
 
 /* ================= bloqueo con huella o PIN (en este aparato) ================= */
@@ -3191,6 +3305,7 @@ function cambiaTab(t){
   document.body.dataset.tab = t;
   $$('#tabs button, #nav button').forEach(b => b.classList.toggle('act', b.dataset.tab === t));
   $('#titulo').textContent = TITULOS[t];
+  pintaPendientes();
   let i = 0; $$('.panel').forEach(p => { p.classList.remove('entra'); if(getComputedStyle(p).display !== 'none'){ p.style.setProperty('--i', i++); void p.offsetWidth; p.classList.add('entra'); } });
   medirMando(); scrollTo(0, 0);
 }
@@ -3201,7 +3316,7 @@ function colocaMando(){
   if(destino === document.body) document.body.insertBefore(m, $('#tabs')); else destino.appendChild(m);
 }
 function medirMando(){ colocaMando(); document.documentElement.style.setProperty('--mando-h', movil() ? $('#mando').offsetHeight + 58 + 'px' : '0px'); }
-addEventListener('resize', medirMando);
+addEventListener('resize', () => { medirMando(); pintaPendientes(); });
 
 /* renovar el permiso de Google con el primer toque (Google lo caduca cada hora) */
 document.addEventListener('pointerdown', e => {
@@ -3223,6 +3338,26 @@ cargaTiempo(); actualizaUbicacion();
 setInterval(() => { if(!document.hidden) cargaTiempo(); }, 15 * 60000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) actualizaUbicacion(); });
 $('#chispas').innerHTML = [...Array(12)].map((_, i) => `<i style="left:${30 + (i * 37) % 40}%;top:${55 + (i * 23) % 30}%;animation-delay:${(i * .53).toFixed(2)}s;animation-duration:${4 + i % 4}s"></i>`).join('');
+// limpieza: lo viejo que ya no sirve (una vez al día; queda anotado como borrado para que el otro aparato no lo resucite)
+function limpieza(){
+  const hoyS = hoyISO(), hace = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); }, ahoraMs = Date.now();
+  const reglas = {
+    rutHechas: x => x.fecha && x.fecha < hace(60),
+    timers: x => (x.hecho || x.cancelado || x.fin < ahoraMs - 864e5) && x.fin < ahoraMs - 2 * 864e5,
+    menu: x => x.fecha && x.fecha < hace(60),
+    tareas: x => x.hecha && x.hechaEn && x.hechaEn < ahoraMs - 90 * 864e5,
+    compra: x => x.hecha && (x.t || 0) < ahoraMs - 30 * 864e5,
+  };
+  let n = 0;
+  for(const [col, viejo] of Object.entries(reglas)){
+    const fuera = db[col].filter(viejo); if(!fuera.length) continue;
+    db[col] = db[col].filter(x => !viejo(x)); fuera.forEach(x => db.borrados[x.id] = ahoraMs); n += fuera.length;
+  }
+  lsSet('nexo.limpio', hoyS);
+  if(n) guarda();
+  return n;
+}
+if(lsGet('nexo.limpio') !== hoyISO()) limpieza();
 cambiaTab('inicio');
 if(gConfig()) cargaGIS().catch(() => {});
 if(sync?.gist) syncNow();

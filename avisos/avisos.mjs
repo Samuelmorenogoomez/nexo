@@ -248,5 +248,14 @@ if (cfg.habitos && (db.habitos || []).length && ahora >= 21 * 60 && ahora < 23 *
   if (faltan.length) await avisa('Hábitos de hoy', 'Te falta: ' + faltan.map(h => h.nombre + (racha(h.id) ? ` (racha ${racha(h.id)})` : '')).join(', '), 'habitos');
 }
 
+// 7. copia de seguridad semanal (domingo), se guardan las 6 últimas
+if (partes.weekday === 'Sun' && !ya('copia|' + hoy) && db.v) {
+  marca('copia|' + hoy);
+  const viejas = Object.keys(gist.files || {}).filter(k => /^copia-\d{4}-\d\d-\d\d\.json$/.test(k)).sort().reverse().slice(5);
+  const files = { ['copia-' + hoy + '.json']: { content: JSON.stringify(db) } };
+  for (const k of viejas) files[k] = null;
+  try { await gh('/gists/' + GIST_ID, { method: 'PATCH', body: JSON.stringify({ files }) }); console.log('Copia guardada: copia-' + hoy + '.json'); } catch (e) { console.log('Copia: ' + e.message); }
+}
+
 if (JSON.stringify(est) !== antesEstado) await gh('/gists/' + GIST_ID, { method: 'PATCH', body: JSON.stringify({ files: { 'avisos-estado.json': { content: JSON.stringify(est) } } }) });
 console.log(`Aparatos: ${subs.length} · avisos enviados: ${cuenta.enviados} · fallos: ${cuenta.fallos}`);

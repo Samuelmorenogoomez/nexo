@@ -236,6 +236,7 @@
   function quitaPrefijo(t) {
     const bajo = sinTildes(String(t).toLowerCase());
     const m = RX_PREFIJO.exec(bajo);
+    if (m && !m[1] && /^cita/.test(m[2] || '')) return t;   // «cita médico…» sin verbo: «cita» es parte del título
     if (!m || (!m[1] && !m[2])) { const r = String(t).replace(/^\s*(?:(?:que sea|que diga|que ponga|:)\s*)+/i, ''); return r !== t && r.trim() ? capital(r.trim()) : t; }   // solo si había verbo («créame») o tipo («tarea»)
     const resto = String(t).slice(m[0].length).trim().replace(/^(?:(?:que sea|que diga|que ponga|llamad[oa]|:)\s*)+/i, '');
     return resto ? capital(resto) : t;
@@ -356,7 +357,7 @@
 
     // ---- llamar y WhatsApp ----
     let mx;
-    if ((mx = /^(?:llama(?:r|me)?|marca(?:r)?|telefonea)\s+(?:a\s+|al\s+)?(.+?)\s*$/.exec(b)) && !/\b(a las|manana|hoy)\b/.test(b)) {
+    if ((mx = /^(?:llama(?:me)?|marca|telefonea)\s+(?:a\s+|al\s+)?(.+?)\s*$/.exec(b)) && !/\b(a las|manana|hoy)\b/.test(b)) {
       const i = b.indexOf(mx[1]); return { tipo: 'llamar', nombre: capital(original.slice(i, i + mx[1].length).trim()) };
     }
     // WhatsApp: «manda un whatsap a Laura que llego tarde», «escribe un wasap a mamá: voy», «dile a Pedro que…», «whatsapp a mamá voy de camino»
@@ -579,9 +580,12 @@
       fin = `${pad(Math.floor(t / 60) % 24)}:${pad(t % 60)}`;
     }
 
+    // sin orden, sin fecha y sin verbo («leche», «idea para el viaje»): no se sabe qué es, mejor preguntar
+    const verbo = /^\S+(?:ar|er|ir)(?:se|lo|la|le|los|las|les)?$/.test(bajoTitulo.split(' ')[0]);
+    const duda = !tarea && !recordatorio && !fechaFinal && !h?.hora && !verbo ? { adivinada: true } : {};
     if (tarea || (recordatorio && !h?.hora) || (!fechaFinal && !PALABRAS_EVENTO.test(bajoTitulo)))
-      return { tipo: 'tarea', titulo, fecha: fechaFinal ? iso(fechaFinal) : null, hora: h?.hora || null };
-    if (!fechaFinal) return { tipo: 'tarea', titulo, fecha: null, hora: null };
+      return { tipo: 'tarea', titulo, fecha: fechaFinal ? iso(fechaFinal) : null, hora: h?.hora || null, ...duda };
+    if (!fechaFinal) return { tipo: 'tarea', titulo, fecha: null, hora: null, ...duda };
     return { tipo: 'evento', titulo, fecha: iso(fechaFinal), hora: h?.hora || null, fin, aviso: recordatorio };
   }
 
