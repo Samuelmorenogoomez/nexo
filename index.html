@@ -92,7 +92,7 @@ a{color:var(--cyan)}
 
 /* qué se ve en cada vista (PC) */
 #pHero{grid-area:hero} #pDia{grid-area:dia} #pHoy{grid-area:hoy} #pAgenda{grid-area:agenda} #pTareas{grid-area:tareas}
-#pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad}
+#pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad} #pFijos{grid-area:fijos}
 body[data-tab=inicio] .grid{grid-template-areas:"hero hero dia" "hoy tiempo agenda" "hoy actividad agenda" "hoy actividad habitos"}
 body[data-tab=inicio] :is(#pHoy,#pAgenda,#pHabitos){align-self:stretch}
 body[data-tab=inicio] #pDia{align-self:stretch}
@@ -100,12 +100,12 @@ body[data-tab=inicio] #pDia{align-self:stretch}
 body:not([data-tab=habitos]) #pHabitos .dias7{display:none}
 body[data-tab=agenda] .grid{grid-template-areas:"agenda agenda hoy" "agenda agenda habitos"}
 body[data-tab=habitos] .grid{grid-template-areas:"habitos habitos dia" "habitos habitos actividad"}
-body[data-tab=gastos] .grid{grid-template-areas:"gastos gastos dia" "gastos gastos actividad"}
+body[data-tab=gastos] .grid{grid-template-areas:"gastos gastos fijos" "gastos gastos dia"}
 body[data-tab=notas] .grid{grid-template-areas:"notas notas actividad" "notas notas tiempo"}
 body[data-tab=inicio] :is(#pHero,#pDia,#pHoy,#pTiempo,#pActividad,#pAgenda,#pHabitos),
 body[data-tab=agenda] :is(#pAgenda,#pHoy,#pHabitos),
 body[data-tab=habitos] :is(#pHabitos,#pDia,#pActividad),
-body[data-tab=gastos] :is(#pGastos,#pDia,#pActividad),
+body[data-tab=gastos] :is(#pGastos,#pFijos,#pDia),
 body[data-tab=notas] :is(#pNotas,#pActividad,#pTiempo){display:block}
 /* en Inicio la agenda es compacta: sin calendario, sin hoy (ya está en «Hoy») y sin compra */
 body[data-tab=inicio] #pAgenda :is(.mes,.cal,#avisoG,.compraBloque,.atras,.diaCab.es-hoy,.diaCab.es-hoy + .lista,.diaCab.es-hoy + .vacio,.mas){display:none}
@@ -347,6 +347,26 @@ body[data-tab=inicio] #pHabitos .dias7{display:none}
 .nuevoHab input{flex:1;min-width:0;background:#050f24;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;outline:0}
 .nuevoHab input:focus{border-color:var(--azul)}
 .nuevoHab .btn{padding:7px 14px}
+/* previsión y fijos */
+.prevSig{border-radius:14px;padding:14px 16px;background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(42,107,255,.12));border:1px solid rgba(167,139,250,.3);margin-bottom:10px}
+.prevSig small{color:#cdbfff;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.prevSig b{display:block;font:600 30px Sora,sans-serif;margin:2px 0}
+.prevSig span{color:var(--dim);font-size:13px}
+.prevCierre{font-size:13px;color:var(--dim);margin-bottom:4px;line-height:1.5}
+.prevCierre b{color:var(--txt)}
+.etq.ok{background:rgba(62,230,160,.14);color:var(--ok)}
+/* detalle de un gasto */
+.detalle{margin:-4px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.detImp{font:600 34px Sora,sans-serif}
+.detImp.neg{color:var(--warn)} .detImp.pos{color:var(--ok)}
+.detCon{font-size:17px;font-weight:600;margin:2px 0 8px}
+.detMeta{display:flex;flex-wrap:wrap;gap:6px}
+.detTxt{margin-top:12px;padding:10px 12px;border-radius:10px;background:#050f24;border:1px solid var(--line);font:13px/1.45 ui-monospace,Consolas,monospace;color:#c3d3f0;word-break:break-word}
+.detTxt small{display:block;font:600 10.5px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.detFijo{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(167,139,250,.12);color:#d9ceff;font-size:13.5px}
+.hist{display:flex;flex-wrap:wrap;gap:6px}
+.hist span{padding:5px 10px;border-radius:10px;background:rgba(110,160,255,.08);font-size:12px;color:var(--dim)}
+.hist b{color:var(--txt);margin-right:6px}
 .avisosOpc{display:grid;gap:9px;margin-top:10px;font-size:14px}
 .avisosOpc label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .avisosOpc input[type=time],.avisosOpc input[type=number]{background:#050f24;border:1px solid var(--line2);border-radius:6px}
@@ -441,6 +461,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .fila .x,.nota .x{opacity:.55}
   .reloj .proxDias{display:none}
   body[data-tab=habitos] #pHabitos{order:-1}
+  body[data-tab=gastos] #pFijos{order:1}
   .cal button{aspect-ratio:1}
   .cal button i{bottom:2px}
   #pTiempo{height:auto}
@@ -651,6 +672,12 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
       </div>
     </section>
 
+    <section class="panel" id="pFijos">
+      <div class="ph"><span class="ico" style="color:var(--violeta);background:rgba(167,139,250,.14)"><svg><use href="#i-dia"/></svg></span><h2>Previsión y gastos fijos</h2></div>
+      <div id="prevision"></div>
+      <ul class="lista" id="fijos"></ul>
+    </section>
+
     <section class="panel" id="pNotas">
       <div class="ph"><span class="ico"><svg><use href="#i-notas"/></svg></span><h2>Notas</h2></div>
       <div class="notas" id="notas"></div>
@@ -806,8 +833,8 @@ const ICO_G = '<svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 /* ================= datos ================= */
 const KEY = 'nexo.db';
-const COLS = ['tareas', 'compra', 'gastos', 'notas', 'eventos', 'habitos', 'registros'];
-const vacio = () => ({v:1, tareas:[], compra:[], gastos:[], notas:[], eventos:[], habitos:[], registros:[], ajustes:{t:0}, borrados:{}, push:{}});
+const COLS = ['tareas', 'compra', 'gastos', 'notas', 'eventos', 'habitos', 'registros', 'fijos'];
+const vacio = () => ({v:1, tareas:[], compra:[], gastos:[], notas:[], eventos:[], habitos:[], registros:[], fijos:[], ajustes:{t:0}, borrados:{}, push:{}});
 function normaliza(d){
   const x = vacio();
   if(d && typeof d === 'object'){
@@ -927,6 +954,9 @@ function importaBanco(){
     // si MacroDroid ya lo apuntó, se queda ese y no se duplica
     const gemelo = db.gastos.find(g => g.auto === true && !g.eb && !!g.ingreso === ingreso && Math.abs(g.importe - importe) < 0.005 && Math.abs(deISO(g.fecha) - deISO(m.f)) <= 3 * 864e5);
     if(gemelo){ gemelo.eb = m.id; gemelo.t = Date.now(); continue; }
+    // un pago previsto parecido (±5 % o 1 €, ±6 días): pasa a ser el real con el importe y la fecha del banco
+    const prev = db.gastos.find(g => g.previsto && !g.eb && !!g.ingreso === ingreso && Math.abs(g.importe - importe) <= Math.max(1, g.importe * .05) && Math.abs(deISO(g.fecha) - deISO(m.f)) <= 6 * 864e5);
+    if(prev){ Object.assign(prev, {eb:m.id, previsto:false, importe, fecha:m.f, t:Date.now()}); cambios++; continue; }
     const concepto = P.limpiaBanco(m.txt);
     db.gastos.push({id:m.id, importe, concepto, categoria:ingreso ? 'Ingreso' : P.categoria(P.sinTildes(concepto.toLowerCase() + ' ' + m.txt.toLowerCase())), ingreso, fecha:m.f, auto:'banco', t:Date.now()});
     n++;
@@ -967,7 +997,7 @@ async function leeBandeja(){
       // el banco ya trajo ese mismo movimiento (misma cantidad, ±3 días): no se apunta otra vez
       const esIngreso = r.tipo === 'ingreso', fAviso = iso(new Date(cuando));
       const yaDelBanco = db.gastos.some(g => g.auto === 'banco' && !!g.ingreso === esIngreso && Math.abs(g.importe - r.importe) < 0.005 && Math.abs(deISO(g.fecha) - deISO(fAviso)) <= 3 * 864e5 && !db.gastos.some(o => o.eb === g.id));
-      if(!repetido && !yaDelBanco){ db.gastos.push({id, importe:r.importe, concepto:r.concepto, categoria:r.tipo === 'ingreso' ? 'Ingreso' : r.categoria, ingreso:r.tipo === 'ingreso', fecha:iso(new Date(cuando)), auto:true, cuando, t:Date.now()}); n++; }
+      if(!repetido && !yaDelBanco){ db.gastos.push({id, importe:r.importe, concepto:r.concepto, categoria:r.tipo === 'ingreso' ? 'Ingreso' : r.categoria, ingreso:r.tipo === 'ingreso', fecha:iso(new Date(cuando)), auto:true, cuando, txt:txt.slice(0, 200), t:Date.now()}); n++; }
     }
     try{ await gh(`/gists/${sync.gist}/comments/${c.id}`, {method:'DELETE'}); }catch{}
   }
@@ -1201,6 +1231,81 @@ function pintaHabitos(){
   }).join('') || '<div class="vacio">Di «nuevo hábito entrenar» y luego «he entrenado» cada día.</div>';
 }
 
+/* ================= gastos fijos y previsión ================= */
+const mediana = a => { const o = [...a].sort((x, y) => x - y), n = o.length; return !n ? 0 : n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2; };
+// «Netflix International» y «Netflix» → misma clave; se ignoran números y signos
+const claveGasto = g => { const t = P.sinTildes(String(g.concepto || '').toLowerCase()); return t.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 2).join(' ') || t; };
+// Un gasto es fijo si sale en 2 meses o más, una vez al mes (cada 20–40 días) y con importes parecidos.
+// Lo que marques a mano («fijo sí» o «fijo no») manda sobre lo detectado.
+function fijosDetectados(){
+  const h = hoyISO(), mes = h.slice(0, 7), hoyD = new Date();
+  const marcas = Object.fromEntries(db.fijos.map(f => [f.key, f.estado]));
+  const grupos = {};
+  for(const g of db.gastos) if(!g.ingreso && g.fecha >= sumaD(h, -125) && g.fecha <= h) (grupos[claveGasto(g)] ||= []).push(g);
+  const out = [];
+  for(const [k, gs] of Object.entries(grupos)){
+    if(marcas[k] === 'no') continue;
+    gs.sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const meses = new Set(gs.map(g => g.fecha.slice(0, 7)));
+    let auto = false;
+    if(meses.size >= 2 && gs.length <= meses.size + 1){
+      const difs = gs.slice(1).map((g, i) => (deISO(g.fecha) - deISO(gs[i].fecha)) / 864e5), media = difs.reduce((a, b) => a + b, 0) / difs.length;
+      const med = mediana(gs.map(g => g.importe));
+      auto = media >= 20 && media <= 40 && gs.every(g => Math.abs(g.importe - med) <= Math.max(3, med * .5));
+    }
+    if(!auto && marcas[k] !== 'si') continue;
+    const ult = gs[gs.length - 1], ultimos = gs.slice(-3).map(g => g.importe);
+    const dia = Math.round(mediana(gs.map(g => +g.fecha.slice(8, 10))));
+    const cobrado = gs.some(g => g.fecha.slice(0, 7) === mes);
+    const fechaEn = (y, m) => iso(new Date(y, m, Math.min(dia, new Date(y, m + 1, 0).getDate())));
+    const proximo = cobrado ? fechaEn(hoyD.getFullYear(), hoyD.getMonth() + 1) : fechaEn(hoyD.getFullYear(), hoyD.getMonth());
+    out.push({key:k, nombre:ult.concepto, categoria:ult.categoria, importe:ultimos.reduce((a, b) => a + b, 0) / ultimos.length, variable:Math.max(...ultimos) - Math.min(...ultimos) > .5, dia, cobrado, proximo, ultimoId:ult.id, forzado:marcas[k] === 'si'});
+  }
+  return out.sort((a, b) => a.proximo.localeCompare(b.proximo));
+}
+function prevision(){
+  const h = hoyISO(), d = new Date(), mes = h.slice(0, 7);
+  const fijos = fijosDetectados(), claves = new Set(fijos.map(f => f.key));
+  // gasto variable al día: lo que no es fijo, de los últimos 90 días
+  const vars = db.gastos.filter(g => !g.ingreso && g.fecha >= sumaD(h, -90) && g.fecha <= h && !claves.has(claveGasto(g)));
+  const primero = vars.reduce((a, g) => g.fecha < a ? g.fecha : a, h);
+  const dias = Math.max(14, Math.round((deISO(h) - deISO(primero)) / 864e5) + 1);
+  const diario = vars.reduce((t, g) => t + g.importe, 0) / dias;
+  const sig = new Date(d.getFullYear(), d.getMonth() + 1, 1), diasSig = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate();
+  const fijosSig = fijos.reduce((t, f) => t + f.importe, 0), variableSig = diario * diasSig;
+  const diasRest = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate();
+  const fijosPend = fijos.filter(f => !f.cobrado).reduce((t, f) => t + f.importe, 0);
+  const fut = previstos().filter(g => !g.ingreso), ymSig = iso(sig).slice(0, 7);
+  const prevMes = fut.filter(g => g.fecha.slice(0, 7) === mes).reduce((t, g) => t + g.importe, 0), prevSig = fut.filter(g => g.fecha.slice(0, 7) === ymSig).reduce((t, g) => t + g.importe, 0);
+  return {fijos, fijosSig, variableSig, prevSig, totalSig:fijosSig + variableSig + prevSig, mesSig:sig, fijosPend, cierre:gastadoEntre(mes + '-01', h) + fijosPend + prevMes + diario * diasRest, pocosDatos:dias < 30};
+}
+function pintaFijos(){
+  const p = prevision(), pr = +db.ajustes.presupuesto || 0;
+  const nomMes = new Intl.DateTimeFormat('es-ES', {month:'long'}).format(p.mesSig);
+  $('#prevision').innerHTML = `<div class="prevSig"><small>Previsión de ${esc(nomMes)}</small><b>≈ ${esc(eur0(p.totalSig))}</b><span>Fijos ${esc(eur0(p.fijosSig))}${p.prevSig ? ' · previstos ' + esc(eur0(p.prevSig)) : ''} · variable ≈ ${esc(eur0(p.variableSig))}</span></div>
+    <div class="prevCierre">Este mes acabarás en <b>≈ ${esc(eur0(p.cierre))}</b>${pr ? (p.cierre > pr ? ` · <span style="color:var(--mal)">${esc(eur0(p.cierre - pr))} por encima del presupuesto</span>` : ` · dentro del presupuesto`) : ''}${p.fijosPend ? ` · faltan ${esc(eur0(p.fijosPend))} de fijos por cobrar` : ''}.${p.pocosDatos ? ' <i>(aún hay pocos datos: la previsión mejorará)</i>' : ''}</div>
+    ${previstos().length ? '<div class="sub">Pagos previstos</div><ul class="lista">' + previstos().slice(0, 8).map(g => filaPago(g).replace('<span class="hora" title="Pago previsto">💳</span>', '<span class="etq hoy">' + esc(corto(g.fecha)) + '</span>')).join('') + '</ul>' : ''}<div class="sub">Gastos fijos${p.fijos.length ? ' · ' + p.fijos.length : ''}</div>`;
+  const h = hoyISO();
+  $('#fijos').innerHTML = p.fijos.map(f => `<li class="fila" data-gasto="${esc(f.ultimoId)}"><span class="txt"><b>${esc(f.nombre)}</b><small>hacia el día ${f.dia} · ${esc(f.categoria || 'Otros')}${f.forzado ? ' · marcado por ti' : ''}</small></span>
+    ${f.cobrado ? '<span class="etq ok">cobrado</span>' : f.proximo < h ? '<span class="etq vence">se esperaba el ' + esc(corto(f.proximo)) + '</span>' : '<span class="etq hoy">' + esc(corto(f.proximo)) + '</span>'}
+    <span class="imp neg">${f.variable ? '≈' : ''}${esc(eur(f.importe))}</span></li>`).join('') || '<div class="vacio">Para apuntar un pago futuro: «seguro del coche 300 € el 15 de enero». Aún no veo cargos que se repitan cada mes. Con el banco salen solos en cuanto haya dos meses; también puedes tocar un gasto y marcarlo como fijo.</div>';
+}
+// Ficha de un gasto: de dónde viene, texto original del banco y cargos anteriores iguales
+function detalleGasto(o){
+  const m = banco?.movs?.find(x => x.id === o.id || x.id === o.eb), cuenta = m && banco.cuentas?.find(c => c.id === m.c);
+  const origen = m ? 'Banco' + (cuenta ? ` · ${cuenta.banco}${cuenta.iban4 ? ' ····' + cuenta.iban4 : ''}` : '') : o.auto === true ? 'Aviso del móvil' : o.auto === 'banco' ? 'Banco' : 'Apuntado por ti';
+  const k = claveGasto(o), fijo = fijosDetectados().find(f => f.key === k);
+  const iguales = db.gastos.filter(g => g.id !== o.id && !!g.ingreso === !!o.ingreso && claveGasto(g) === k).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 8);
+  return `<div class="detalle">
+    <div class="detImp ${o.ingreso ? 'pos' : 'neg'}">${o.ingreso ? '+' : '−'}${esc(eur(o.importe))}</div>
+    <div class="detCon">${esc(o.concepto)}</div>
+    <div class="detMeta"><span class="etq">${esc(Nombre(fDiaLargo.format(deISO(o.fecha))))}</span><span class="etq">${esc(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')}</span><span class="etq auto">${esc(origen)}</span>${o.editado ? '<span class="etq">editado</span>' : ''}${o.previsto && o.fecha > hoyISO() ? '<span class="etq hoy">previsto: aún no se ha cobrado</span>' : ''}</div>
+    ${m || o.txt ? `<div class="detTxt"><small>Texto original${m ? ' del banco' : ''}</small>${esc(m ? m.txt : o.txt)}</div>` : ''}
+    ${fijo ? `<div class="detFijo">🔁 Gasto fijo: ${fijo.variable ? '≈' : ''}${esc(eur(fijo.importe))} al mes, hacia el día ${fijo.dia}. ${fijo.cobrado ? 'Este mes ya está cobrado; el próximo' : 'Próximo cargo'}: ${esc(nombreDia(fijo.proximo))}.</div>` : ''}
+    ${iguales.length ? `<div class="sub">Cargos anteriores iguales</div><div class="hist">${iguales.map(g => `<span><b>${esc(eur(g.importe))}</b>${esc(corto(g.fecha))}</span>`).join('')}</div>` : ''}
+  </div>`;
+}
+
 /* ================= resumen de la semana ================= */
 function semana(){
   const h = hoyISO(), lunes = sumaD(h, -((deISO(h).getDay() + 6) % 7)), lunesAnt = sumaD(lunes, -7);
@@ -1287,8 +1392,14 @@ function proximoEvento(){
   return c[0] || null;
 }
 const pendientes = () => db.tareas.filter(t => !t.hecha);
-const movsMes = ym => db.gastos.filter(g => g.fecha.slice(0, 7) === ym);
-const gastadoEntre = (a, b, cat) => db.gastos.filter(g => !g.ingreso && g.fecha >= a && g.fecha <= b && (!cat || g.categoria === cat)).reduce((s, g) => s + g.importe, 0);
+// Un pago previsto (fecha futura) no cuenta como gastado hasta que llega su día o lo trae el banco
+const esReal = g => !g.previsto || g.fecha <= hoyISO();
+const movsMes = ym => db.gastos.filter(g => g.fecha.slice(0, 7) === ym && esReal(g));
+const gastadoEntre = (a, b, cat) => db.gastos.filter(g => !g.ingreso && esReal(g) && g.fecha >= a && g.fecha <= b && (!cat || g.categoria === cat)).reduce((s, g) => s + g.importe, 0);
+const previstos = () => db.gastos.filter(g => g.previsto && g.fecha > hoyISO()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+function filaPago(g){
+  return `<li class="fila" data-gasto="${esc(g.id)}"><span class="hora" title="Pago previsto">💳</span><span class="txt"><b>${esc(g.concepto)}</b><small>${g.ingreso ? 'Ingreso' : 'Pago'} previsto · ${esc(g.ingreso ? 'Ingreso' : g.categoria || 'Otros')}</small></span><span class="imp ${g.ingreso ? 'pos' : 'neg'}">${g.ingreso ? '+' : '−'}${esc(eur(g.importe))}</span></li>`;
+}
 const colorEv = e => e.origen === 'google' ? (gCache.cals[e.calId]?.color || '#46e3ff') : '#a98bff';
 
 /* ================= pintar ================= */
@@ -1396,6 +1507,8 @@ function pintaHoy(){
   html += '<div class="sub">Eventos</div>' + (evs.length ? `<ul class="lista">${evs.map(e => filaEvento(e)).join('')}</ul>` : '<div class="vacio">Nada en la agenda hoy.</div>');
   const tar = pendientes().filter(t => t.fecha && t.fecha <= h).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
   html += '<div class="sub">Tareas de hoy</div>' + (tar.length ? `<ul class="lista">${tar.map(filaTarea).join('')}</ul>` : `<div class="vacio">${pendientes().length ? 'Nada urgente. Tienes ' + pendientes().length + ' sin fecha o para más adelante.' : 'Todo hecho.'}</div>`);
+  const pagosHoy = db.gastos.filter(g => g.previsto && g.fecha === h);
+  if(pagosHoy.length) html += `<div class="sub">Pagos de hoy</div><ul class="lista">${pagosHoy.map(filaPago).join('')}</ul>`;
   const man = eventosDia(sumaD(h, 1));
   if(man.length) html += `<div class="sub">Mañana</div><ul class="lista">${man.map(e => filaEvento(e)).join('')}</ul>`;
   const gHoy = db.gastos.filter(g => g.fecha === h && !g.ingreso).reduce((s, g) => s + g.importe, 0);
@@ -1410,7 +1523,7 @@ function pintaAgenda(){
   for(let i = 0; i < 42; i++){
     const d = new Date(ini); d.setDate(ini.getDate() + i);
     if(i === 35 && d.getMonth() !== m) break;
-    const f = iso(d), n = eventosDia(f).length + pendientes().filter(t => t.fecha === f).length;
+    const f = iso(d), n = eventosDia(f).length + pendientes().filter(t => t.fecha === f).length + db.gastos.filter(g => g.previsto && g.fecha === f).length;
     html += `<button data-dia="${f}" class="${d.getMonth() !== m ? 'fuera' : ''}${f === h ? ' hoy' : ''}${f === diaSel ? ' sel' : ''}">${d.getDate()}${n ? `<i>${'<u></u>'.repeat(Math.min(n, 3))}</i>` : ''}</button>`;
   }
   $('#cal').innerHTML = html;
@@ -1420,10 +1533,11 @@ function pintaAgenda(){
   for(let i = 0; i < 21; i++){
     const f = sumaD(diaSel, i), evs = eventosDia(f);
     const tars = pendientes().filter(t => t.fecha === f);
-    if(!evs.length && !tars.length && i > 0) continue;
+    if(!evs.length && !tars.length && !db.gastos.some(g => g.previsto && g.fecha === f) && i > 0) continue;
     lista += `<div class="diaCab${f === h ? ' es-hoy' : ''}">${esc(Nombre(nombreDia(f)))}${['hoy', 'mañana', 'ayer', 'pasado mañana'].includes(nombreDia(f)) ? ' · ' + esc(corto(f)) : ''}</div>`;
     // eventos y tareas del día juntos, ordenados por hora (lo de todo el día primero)
-    const items = [...evs.map(e => ({k:e.todoDia || !e.hora ? '' : e.hora, html:filaEvento(e)})), ...tars.map(t => ({k:t.hora || '', html:filaTarea(t)}))].sort((a, b) => a.k.localeCompare(b.k));
+    const pagos = db.gastos.filter(g => g.previsto && g.fecha === f);
+    const items = [...evs.map(e => ({k:e.todoDia || !e.hora ? '' : e.hora, html:filaEvento(e)})), ...tars.map(t => ({k:t.hora || '', html:filaTarea(t)})), ...pagos.map(g => ({k:'', html:filaPago(g)}))].sort((a, b) => a.k.localeCompare(b.k));
     lista += items.length ? `<ul class="lista">${items.map(x => x.html).join('')}</ul>` : '<div class="vacio">Libre.</div>';
   }
   $('#agenda').innerHTML = lista;
@@ -1447,7 +1561,7 @@ function pintaTareas(){
   pintaHabitos();
 }
 function pintaGastos(){
-  pintaCuentas();
+  pintaCuentas(); pintaFijos();
   { const s = semana(); $('#semanaG').innerHTML = s.esta || s.pasada ? `Esta semana: <b>${esc(eur(s.esta))}</b> · la pasada: ${esc(eur(s.pasada))}${s.pasada ? ` (${s.esta >= s.pasada ? '+' : '−'}${Math.abs(Math.round((s.esta - s.pasada) / s.pasada * 100))} %)` : ''}` : ''; }
   const [y, m] = gMes.split('-').map(Number);
   $('#gMes').textContent = fMes.format(new Date(y, m - 1, 1));
@@ -1501,7 +1615,7 @@ function describe(a){
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
     case 'compra': return chip('Compra', 'compra') + ' ' + a.items.map(esc).join(', ');
     case 'nota': return chip('Nota', 'nota') + ' ' + esc(a.texto.slice(0, 80));
-    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
+    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', prevision:'previsión de gastos', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
     case 'deshacer': return chip('Deshacer', 'deshacer') + (pila.length ? ' ' + esc(pila[pila.length - 1].desc) : ' nada que deshacer');
     case 'ayuda': return chip('Ayuda', 'ayuda');
   }
@@ -1531,7 +1645,7 @@ function ejecutaTexto(txt, voz){
 }
 async function ejecuta(a, voz, permiso){
   const h = hoyISO();
-  { const r = {evento:() => `Evento: ${a.titulo} · ${nombreDia(a.fecha)}${a.hora ? ' ' + a.hora : ''}`, tarea:() => 'Tarea: ' + a.titulo, gasto:() => `Gasto: ${eur(a.importe)} · ${a.concepto}`, ingreso:() => `Ingreso: ${eur(a.importe)} · ${a.concepto}`, compra:() => 'Compra: ' + a.items.join(', '), nota:() => 'Nota guardada', habito_nuevo:() => 'Nuevo hábito: ' + a.nombre, hecho:() => 'Hecho: ' + a.texto, deshacer:() => pila.length ? 'Deshecho: ' + pila[pila.length - 1].desc : null}[a.tipo];
+  { const r = {evento:() => `Evento: ${a.titulo} · ${nombreDia(a.fecha)}${a.hora ? ' ' + a.hora : ''}`, tarea:() => 'Tarea: ' + a.titulo, gasto:() => `${a.fecha > h ? 'Pago previsto' : 'Gasto'}: ${eur(a.importe)} · ${a.concepto}`, ingreso:() => `Ingreso: ${eur(a.importe)} · ${a.concepto}`, compra:() => 'Compra: ' + a.items.join(', '), nota:() => 'Nota guardada', habito_nuevo:() => 'Nuevo hábito: ' + a.nombre, hecho:() => 'Hecho: ' + a.texto, deshacer:() => pila.length ? 'Deshecho: ' + pila[pila.length - 1].desc : null}[a.tipo];
     const txt = r && r(); if(txt) registra(a.tipo === 'habito_nuevo' ? 'habito' : a.tipo, txt); }
   switch(a.tipo){
     case 'evento': {
@@ -1555,8 +1669,15 @@ async function ejecuta(a, voz, permiso){
       break;
     }
     case 'gasto': case 'ingreso': {
-      const g = {id:uid(), importe:a.importe, concepto:a.concepto, categoria:a.tipo === 'ingreso' ? 'Ingreso' : a.categoria, ingreso:a.tipo === 'ingreso', fecha:a.fecha, cuando:Date.now()};
+      const futuro = a.fecha > h;
+      const g = {id:uid(), importe:a.importe, concepto:a.concepto, categoria:a.tipo === 'ingreso' ? 'Ingreso' : a.categoria, ingreso:a.tipo === 'ingreso', fecha:a.fecha, cuando:Date.now(), ...(futuro ? {previsto:true} : {})};
       pon('gastos', g); pila.push({desc:`${a.tipo} de ${eur(a.importe)}`, fn:() => quita('gastos', g.id)}); pinta();
+      if(futuro){
+        const nomMes = new Intl.DateTimeFormat('es-ES', {month:'long'}).format(deISO(a.fecha));
+        responde(conDeshacer(`${a.tipo === 'ingreso' ? 'Ingreso' : 'Pago'} previsto: <b>${esc(eur(a.importe))}</b> · ${esc(a.concepto)}, ${esc(nombreDia(a.fecha))}. Cuenta en la previsión de ${esc(nomMes)} y te aparecerá en la agenda ese día.`), voz,
+          `Apuntado el pago previsto de ${a.importe} euros para ${nombreDia(a.fecha)}.`);
+        break;
+      }
       const mes = gastadoEntre(h.slice(0, 8) + '01', h.slice(0, 8) + '31');
       const pr = +db.ajustes.presupuesto || 0;
       responde(conDeshacer(a.tipo === 'ingreso'
@@ -1678,6 +1799,11 @@ function consulta(a, voz){
   }else if(a.que === 'semana'){
     const s = semana();
     responde(`Esta semana llevas <b>${esc(eur(s.esta))}</b> gastados (la pasada, ${esc(eur(s.pasada))}).${s.sube ? ` Lo que más ha subido: ${esc(s.sube[0])} (+${esc(eur(s.sube[1]))}).` : ''} Has tachado ${s.hechas} tarea${s.hechas === 1 ? '' : 's'}${db.habitos.length ? ` y marcado ${s.marcas} ${s.marcas === 1 ? 'vez' : 'veces'} tus hábitos` : ''}.`, voz);
+    ir('gastos');
+  }else if(a.que === 'prevision'){
+    const p = prevision(), nomMes = new Intl.DateTimeFormat('es-ES', {month:'long'}).format(p.mesSig);
+    responde(`En ${esc(nomMes)} calculo <b>≈ ${esc(eur0(p.totalSig))}</b>: ${esc(eur0(p.fijosSig))} de fijos${p.fijos.length ? ' (' + esc(lista(p.fijos.slice(0, 5).map(f => f.nombre))) + (p.fijos.length > 5 ? '…' : '') + ')' : ''} y unos ${esc(eur0(p.variableSig))} de gasto variable. Este mes acabarás en ≈ ${esc(eur0(p.cierre))}.`, voz,
+      `En ${nomMes} calculo unos ${Math.round(p.totalSig)} euros: ${Math.round(p.fijosSig)} de fijos y ${Math.round(p.variableSig)} de gasto variable.`);
     ir('gastos');
   }else if(a.que === 'saldo'){
     if(!banco?.cuentas?.length){ responde('Todavía no tengo tus cuentas del banco. Se conectan en Ajustes → «Ver tus cuentas del banco».', voz); return; }
@@ -1848,12 +1974,12 @@ function editar(tipo, o){
   const inp = (n, v, t = 'text', extra = '') => `<input name="${n}" type="${t}" value="${esc(v ?? '')}" ${extra}>`;
   let html = '';
   if(tipo === 'tarea') html = `<h3>Tarea</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Hora', inp('hora', o.hora, 'time'))}</div>`;
-  if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>`;
+  if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
   if(tipo === 'habito') html = `<h3>Hábito</h3>${campo('Nombre', inp('nombre', o.nombre))}<p>Racha: ${racha(o.id)} días · ${enSemana(o.id)}/7 esta semana.</p>`;
   if(tipo === 'nota') html = `<h3>Nota</h3>${campo('Texto', `<textarea name="texto" rows="6">${esc(o.texto)}</textarea>`)}`;
   if(tipo === 'evento') html = `<h3>Evento${o.origen === 'google' ? ' · Google' : ''}</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Todo el día', `<select name="todo"><option value="0">No</option><option value="1" ${!o.hora || o.todoDia ? 'selected' : ''}>Sí</option></select>`)}</div><div class="dos">${campo('Empieza', inp('hora', o.todoDia ? '' : o.hora, 'time'))}${campo('Acaba', inp('fin', o.todoDia ? '' : o.fin, 'time'))}</div>${o.enlace ? `<p><a href="${esc(o.enlace)}" target="_blank" rel="noopener">Abrir en Google Calendar</a></p>` : ''}`;
   html += `<div class="botones"><button class="btn pri" value="guardar">Guardar</button><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn peli" value="borrar" style="margin-left:auto">Borrar</button></div>`;
-  f.innerHTML = html;
+  f.innerHTML = html.replace('<h3>', '<h3 tabindex="-1" autofocus style="outline:none">');   // que no salte el teclado al abrir la ficha
   const d = $('#dEditar');
   d.onclose = async () => {
     const acc = d.returnValue; d.returnValue = '';
@@ -1865,7 +1991,8 @@ function editar(tipo, o){
       }
       if(tipo === 'gasto'){
         if(acc === 'borrar'){ quita('gastos', o.id); pila.push({desc:'borrar gasto', fn:() => pon('gastos', o)}); }
-        if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, editado:true, concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
+        if(acc === 'guardar' && fd.fijo){ const k = claveGasto(o), id = 'f|' + k, ya = db.fijos.find(f => f.id === id); if(fd.fijo === 'auto'){ if(ya) quita('fijos', id); } else if(ya?.estado !== fd.fijo) pon('fijos', {id, key:k, estado:fd.fijo}); }
+        if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, editado:true, previsto:(fd.fecha || o.fecha) > hoyISO() || (!!o.previsto && !o.eb), concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
       }
       if(tipo === 'habito'){
         if(acc === 'borrar'){ const regs = db.registros.filter(r => r.hab === o.id); quita('habitos', o.id); regs.forEach(r => quita('registros', r.id)); pila.push({desc:`borrar el hábito «${o.nombre}»`, fn:() => { pon('habitos', o); regs.forEach(r => pon('registros', r)); }}); }

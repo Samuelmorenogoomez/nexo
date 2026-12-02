@@ -59,7 +59,7 @@ const cfg = { resumen: true, tareas: true, gastos: true, semana: true, habitos: 
 // gasto real entre dos fechas: lo apuntado en Nexo más lo del banco que aún no se ha importado
 function gastado(a, b) {
   const gastos = db.gastos || [], ids = new Set(gastos.map(g => g.id)), ebs = new Set(gastos.map(g => g.eb).filter(Boolean)), borr = db.borrados || {};
-  const nexo = gastos.filter(g => !g.ingreso && g.fecha >= a && g.fecha <= b).reduce((s, g) => s + g.importe, 0);
+  const nexo = gastos.filter(g => !g.ingreso && (!g.previsto || g.fecha <= hoy) && g.fecha >= a && g.fecha <= b).reduce((s, g) => s + g.importe, 0);
   const sinImportar = (banco.movs || []).filter(m => m.imp < 0 && !m.propio && m.f >= a && m.f <= b && !ids.has(m.id) && !ebs.has(m.id) && !borr[m.id]).reduce((s, m) => s + -m.imp, 0);
   return nexo + sinImportar;
 }
@@ -80,6 +80,8 @@ if (cfg.resumen && ahora >= min(cfg.hora) && ahora < min(cfg.hora) + 180 && !ya(
   const lineas = [];
   lineas.push(evs.length ? 'Agenda: ' + evs.slice(0, 4).map(e => (e.h ? e.h + ' ' : '') + e.t).join(' · ') + (evs.length > 4 ? ` y ${evs.length - 4} más` : '') : 'Agenda libre hoy.');
   if (deHoy.length || atrasadas.length) lineas.push(`Tareas: ${deHoy.length} para hoy${atrasadas.length ? `, ${atrasadas.length} atrasada${atrasadas.length > 1 ? 's' : ''}` : ''}.`);
+  const pagos = (db.gastos || []).filter(g => g.previsto && !g.ingreso && g.fecha === hoy);
+  if (pagos.length) lineas.push('Pagos previstos hoy: ' + pagos.map(g => `${g.concepto} (${eur(g.importe)})`).join(', ') + '.');
   const ayer = gastado(sumaD(hoy, -1), sumaD(hoy, -1));
   if (ayer > 0) lineas.push(`Ayer gastaste ${eur(ayer)}.`);
   const u = db.ajustes?.ubic;

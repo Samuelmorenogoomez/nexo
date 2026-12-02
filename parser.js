@@ -227,6 +227,7 @@
     }
 
     // consultas
+    if (/^(mis |los |la )?(prevision|previsiones|gastos fijos|fijos|recibos|suscripciones|pagos previstos|proximos pagos)\b/.test(b)) return { tipo: 'consulta', que: 'prevision' };
     if (/^(mis )?(tareas|pendientes|gastos|ingresos|notas|agenda|eventos|lista de la compra)( pendientes| de .*| del? .*| esta .*| este .*| hoy| manana)?$/.test(b)) {
       const p = periodo(b, ahora), q = b.replace(/^mis /, '');
       if (/^(gastos|ingresos)/.test(q)) return { tipo: 'consulta', que: 'gastos', ...(p || periodo('mes', ahora)), categoria: null };
@@ -237,6 +238,7 @@
     }
     if (/^(que|cual|cuales|cuanto|cuanta|cuantos|cuantas|cuando|dime|resumen|muestrame|ensename|tengo algo|como voy|como va|agenda|lista)\b/.test(b) || /\?$/.test(b)) {
       const p = periodo(b, ahora);
+      if (/\b(prevision|voy a gastar|gastare|gastos fijos|recibos|suscripciones|cuanto me van a cobrar)\b/.test(b)) return { tipo: 'consulta', que: 'prevision' };
       if (/\b(saldo|saldos)\b|\bcuanto (dinero|pasta) (tengo|me queda|hay)\b|\bcuanto tengo en (el|la|mi|mis) (banco|cuenta|cuentas)\b/.test(b)) return { tipo: 'consulta', que: 'saldo' };
       if (/\b(gast|gasto|gastado|dinero|pasta|llevo gastado|ingres)/.test(b)) {
         const cat = categoria(b);
@@ -285,9 +287,12 @@
     const verboGasto = /^(gasto|gastos|gaste|he gastado|pague|he pagado|me he gastado|me gaste|compre|he comprado)\b/;
     const conMoneda = /(\d(?:[.,]\d{1,2})? ?(?:€|euros?\b|eur\b|pavos)|€ ?\d)/.test(b);
     const empiezaNumero = /^\d+(?:[.,]\d{1,2})?\s+[a-zñ]/.test(b) && !/^\d{1,2} de /.test(b);
-    if (verboGasto.test(b) || (conMoneda && !/^(recuerdame|recordar|avisame|tarea|tengo que|hay que|pagar)\b/.test(b)) || empiezaNumero) {
+    // pagos a futuro: «tengo que pagar 300 € del seguro el 15 de enero», «pagaré 120 € de ITV el viernes»
+    const verboFuturo = /^(?:(?:recuerdame|tengo que|hay que|voy a|debo|apunta(?:me)?(?: que)?(?: tengo que)?)\s+)?(?:pagar|pagare|abonar)\b(?:\s+(?:el|la|los|las))?/;
+    const futuro = conMoneda && verboFuturo.test(b) && leeFecha(crearLector(original.replace(/\d+(?:[.,]\d{1,2})?\s?(?:€|euros?|eur)\b/gi, ' ')), ahora);
+    if (futuro || verboGasto.test(b) || (conMoneda && !/^(recuerdame|recordar|avisame|tarea|tengo que|hay que|pagar)\b/.test(b)) || empiezaNumero) {
       const L = crearLector(original);
-      L.busca(verboGasto);
+      L.busca(futuro ? verboFuturo : verboGasto);
       const importe = leeImporte(L, false);
       if (importe != null) {
         const f = leeFecha(L, ahora);
