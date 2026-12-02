@@ -73,8 +73,11 @@ for (const sid of EB_SESIONES.split(/[\s,]+/).filter(Boolean)) {
           const txt = [otro, ...(t.remittance_information || [])].filter(Boolean).join(' · ').slice(0, 140);
           const mid = 'eb' + corta(uid + '|' + (t.entry_reference || t.transaction_id || `${fecha}|${imp}|${credito}|${txt}`));
           if (!movs.has(mid)) nMovs++;
-          const propio = !!(titular && otro && normal(otro) === titular);   // traspaso entre tus cuentas: no es gasto ni ingreso
-          movs.set(mid, { id: mid, c: id, f: fecha, imp: credito ? Math.abs(imp) : -Math.abs(imp), txt, ...(propio ? { propio: true } : {}) });
+          // traspaso entre tus cuentas: el otro nombre es el tuyo, aunque falte un apellido («Samuel Moreno»)
+          const pal = normal(otro || '').split(' ').filter(Boolean), tit = new Set(titular.split(' '));
+          const propio = !!(titular && pal.length >= 2 && pal.every(p => tit.has(p)));
+          const cod = t.bank_transaction_code?.code || t.bank_transaction_code?.description || '';
+          movs.set(mid, { id: mid, c: id, f: fecha, imp: credito ? Math.abs(imp) : -Math.abs(imp), txt, ...(cod ? { cod: String(cod).slice(0, 30) } : {}), ...(propio ? { propio: true } : {}) });
         }
         ck = r.continuation_key; vueltas++;
       } while (ck && vueltas < 20);
