@@ -240,6 +240,19 @@
     const rxIni = new RegExp('\\ba las?\\s+' + HORA + '|\\b(\\d{1,2}):(\\d{2})\\b', 'g');
     const rxSig = new RegExp('^\\s*(?:,|y|e)\\s*(?:a las?\\s+)?' + HORA);
     const horas = [];
+    let fin = null;
+    // horario «de 18 a 19», «de 17:30 a 18:30»: una sola cita con hora de inicio y de fin
+    const mRango = /\bde (\d{1,2})(?:[:.h](\d{2}))? a (\d{1,2})(?:[:.h](\d{2}))?(?: ?h(?:oras)?)?(?:\s+(?:de la|por la) (manana|tarde|noche))?\b/.exec(b);
+    if (mRango) {
+      const aj = (h, conMin) => { const per = mRango[5] || periodoDef; if (per === 'tarde' || per === 'noche') return h < 12 ? h + 12 : h; if (!per && !conMin && h >= 1 && h <= 7) return h + 12; return h; };
+      let h1 = aj(+mRango[1], !!mRango[2]), h2 = aj(+mRango[3], !!mRango[4]);
+      if (h2 < h1 && h2 + 12 < 24) h2 += 12;
+      if (h1 < 24 && h2 < 24) {
+        horas.push(String(h1).padStart(2, '0') + ':' + (mRango[2] || '00'));
+        fin = String(h2).padStart(2, '0') + ':' + (mRango[4] || '00');
+        tapa.push([mRango.index, mRango.index + mRango[0].length]);
+      }
+    }
     const pasa = (x, off) => {
       let h = +x[off], mi = +(x[off + 2] || 0), conDosPuntos = x[off + 1] === ':';
       if (x[off + 3]) mi = x[off + 3] === 'media' ? 30 : 15;
@@ -250,7 +263,7 @@
       if (h <= 23 && mi <= 59) horas.push(String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'));
     };
     let x;
-    while ((x = rxIni.exec(b))) {
+    while (!fin && (x = rxIni.exec(b))) {
       if (x[7] !== undefined) { horas.push(x[7].padStart(2, '0') + ':' + x[8]); tapa.push([x.index, x.index + x[0].length]); continue; }
       pasa(x, 1); tapa.push([x.index, x.index + x[0].length]);
       let fin = x.index + x[0].length, y;
@@ -273,7 +286,7 @@
     if (!titulo) return null;
     // «todos los días leer» (sin hora ni salto de días) es más bien un hábito
     if (!horas.length && !cada) return dias.length === 7 ? { tipo: 'habito_nuevo', nombre: titulo } : null;
-    return { tipo: 'rutina', titulo, horas: [...new Set(horas)].sort(), dias, cada, desde: desde || iso(ahora) };
+    return { tipo: 'rutina', titulo, horas: [...new Set(horas)].sort(), ...(fin ? { fin } : {}), dias, cada, desde: desde || iso(ahora) };
   }
 
   // ---- intención ----

@@ -870,8 +870,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
 <div id="toast"></div>
 
-<script src="parser.js?v=15"></script>
-<script src="finanzas.js?v=15"></script>
+<script src="parser.js?v=16"></script>
+<script src="finanzas.js?v=16"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1313,11 +1313,11 @@ const rutHecha = (r, hora, f) => db.rutHechas.some(x => x.id === `${r.id}@${hora
 function descRep(r){
   const NOM = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
   const d = r.cada ? (r.cada === 2 ? 'un día sí y otro no' : `cada ${r.cada} días`) : r.dias.length === 7 ? 'todos los días' : r.dias.join() === '1,2,3,4,5' ? 'entre semana' : r.dias.join() === '6,7' ? 'fines de semana' : 'los ' + lista(r.dias.map(x => NOM[x]));
-  return d + (r.horas.length ? ' a las ' + lista(r.horas) : '');
+  return d + (r.fin && r.horas.length === 1 ? ` de ${r.horas[0]} a ${r.fin}` : r.horas.length ? ' a las ' + lista(r.horas) : '');
 }
 function filaRutina(r, hora, f){
   const hecho = rutHecha(r, hora, f);
-  return `<li class="fila${hecho ? ' hecha' : ''}" data-rut="${esc(r.id)}|${esc(hora)}|${f}"><button class="check${hecho ? ' si' : ''}" data-rhecha aria-label="Hecho"></button><span class="hora">${hora ? esc(hora) : '—'}</span><span class="txt"><b>${esc(r.titulo)}</b><small>🔁 ${esc(descRep(r))}</small></span></li>`;
+  return `<li class="fila${hecho ? ' hecha' : ''}" data-rut="${esc(r.id)}|${esc(hora)}|${f}"><button class="check${hecho ? ' si' : ''}" data-rhecha aria-label="Hecho"></button><span class="hora">${hora ? esc(hora) : '—'}</span><span class="txt"><b>${esc(r.titulo)}</b><small>🔁 ${r.fin && r.horas.length === 1 ? esc(r.horas[0] + '–' + r.fin) + ' · ' : ''}${esc(descRep(r).replace(/ de \d\d:\d\d a \d\d:\d\d$/, ''))}</small></span></li>`;
 }
 const rutinasDia = f => db.rutinas.filter(r => tocaRutina(r, f)).flatMap(r => (r.horas.length ? r.horas : ['']).map(hora => ({k:hora, html:filaRutina(r, hora, f)})));
 
@@ -1890,7 +1890,7 @@ async function ejecuta(a, voz, permiso){
       break;
     }
     case 'rutina': {
-      const r = {id:uid(), titulo:a.titulo, horas:a.horas, dias:a.dias, cada:a.cada || null, desde:a.desde};
+      const r = {id:uid(), titulo:a.titulo, horas:a.horas, ...(a.fin ? {fin:a.fin} : {}), dias:a.dias, cada:a.cada || null, desde:a.desde};
       pon('rutinas', r); pila.push({desc:`recordatorio «${a.titulo}»`, fn:() => quita('rutinas', r.id)}); pinta();
       responde(conDeshacer(`Recordatorio: <b>${esc(a.titulo)}</b>, ${esc(descRep(r))}${a.desde > h ? ' (desde ' + esc(nombreDia(a.desde)) + ')' : ''}.${r.horas.length ? (pushAqui() ? ' Te avisaré al móvil a cada hora.' : ' Para que te avise al móvil, activa los avisos en Ajustes.') : ' Lo verás en la agenda los días que toque.'}`), voz,
         `Hecho. Te recordaré ${a.titulo}, ${descRep(r)}.`);
@@ -2153,7 +2153,7 @@ function editar(tipo, o){
   let html = '';
   if(tipo === 'tarea') html = `<h3>Tarea</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Hora', inp('hora', o.hora, 'time'))}</div>`;
   if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso ? '' : campo('¿Contar en la previsión?', `<select name="extra"><option value="auto">Que lo decida Nexo${esExtra(o, new Set(fijosDetectados().map(f => f.key))) ? ' (ahora: extraordinario)' : ' (ahora: normal)'}</option><option value="no" ${o.extra === false ? 'selected' : ''}>Sí, es un gasto normal</option><option value="si" ${o.extra === true ? 'selected' : ''}>No, es extraordinario</option></select>`)}${o.ingreso ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
-  if(tipo === 'rutina') html = `<h3>Recordatorio repetido</h3>${campo('Qué', inp('titulo', o.titulo))}${campo('Horas (separadas por comas; vacío = sin hora)', inp('horas', o.horas.join(', '), 'text', 'placeholder="10:00, 15:00, 22:00"'))}<div class="campo"><label>Días</label><div style="display:flex;gap:6px;flex-wrap:wrap">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<label style="display:flex;align-items:center;gap:4px;font-size:14px"><input type="checkbox" name="d${i + 1}" ${o.dias.includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('')}</div></div>${campo('Cada cuántos días (1 = según los días marcados; 2 = un día sí y otro no)', inp('cada', o.cada || 1, 'number', 'min="1" max="30"'))}${campo('Desde', inp('desde', o.desde, 'date'))}`;
+  if(tipo === 'rutina') html = `<h3>Recordatorio repetido</h3>${campo('Qué', inp('titulo', o.titulo))}${campo('Horas (separadas por comas; vacío = sin hora)', inp('horas', o.horas.join(', '), 'text', 'placeholder="10:00, 15:00, 22:00"'))}<div class="campo"><label>Días</label><div style="display:flex;gap:6px;flex-wrap:wrap">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<label style="display:flex;align-items:center;gap:4px;font-size:14px"><input type="checkbox" name="d${i + 1}" ${o.dias.includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('')}</div></div>${campo('Cada cuántos días (1 = según los días marcados; 2 = un día sí y otro no)', inp('cada', o.cada || 1, 'number', 'min="1" max="30"'))}<div class="dos">${campo('Acaba (si es una sola hora)', inp('fin', o.fin || '', 'time'))}${campo('Desde', inp('desde', o.desde, 'date'))}</div>`;
   if(tipo === 'habito') html = `<h3>Hábito</h3>${campo('Nombre', inp('nombre', o.nombre))}<p>Racha: ${racha(o.id)} días · ${enSemana(o.id)}/7 esta semana.</p>`;
   if(tipo === 'nota') html = `<h3>Nota</h3>${campo('Texto', `<textarea name="texto" rows="6">${esc(o.texto)}</textarea>`)}`;
   if(tipo === 'evento') html = `<h3>Evento${o.origen === 'google' ? ' · Google' : ''}</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Todo el día', `<select name="todo"><option value="0">No</option><option value="1" ${!o.hora || o.todoDia ? 'selected' : ''}>Sí</option></select>`)}</div><div class="dos">${campo('Empieza', inp('hora', o.todoDia ? '' : o.hora, 'time'))}${campo('Acaba', inp('fin', o.todoDia ? '' : o.fin, 'time'))}</div>${o.enlace ? `<p><a href="${esc(o.enlace)}" target="_blank" rel="noopener">Abrir en Google Calendar</a></p>` : ''}`;
@@ -2178,7 +2178,7 @@ function editar(tipo, o){
         if(acc === 'guardar'){
           const horas = String(fd.horas || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).map(x => { const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(x); return m && +m[1] < 24 ? pad(+m[1]) + ':' + pad(+(m[2] || 0)) : null; }).filter(Boolean);
           const dias = [1, 2, 3, 4, 5, 6, 7].filter(i => fd['d' + i]);
-          pon('rutinas', {...o, titulo:fd.titulo.trim() || o.titulo, horas:[...new Set(horas)].sort(), dias:dias.length ? dias : o.dias, cada:+fd.cada > 1 ? +fd.cada : null, desde:fd.desde || o.desde});
+          pon('rutinas', {...o, titulo:fd.titulo.trim() || o.titulo, horas:[...new Set(horas)].sort(), dias:dias.length ? dias : o.dias, cada:+fd.cada > 1 ? +fd.cada : null, desde:fd.desde || o.desde, fin:horas.length === 1 && fd.fin ? fd.fin : null});
         }
       }
       if(tipo === 'habito'){
