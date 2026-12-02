@@ -92,25 +92,25 @@ a{color:var(--cyan)}
 
 /* qué se ve en cada vista (PC) */
 #pHero{grid-area:hero} #pDia{grid-area:dia} #pHoy{grid-area:hoy} #pAgenda{grid-area:agenda} #pTareas{grid-area:tareas}
-#pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad} #pFijos{grid-area:fijos} #pFichas{grid-area:fichas} #pMenu{grid-area:menu}
+#pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad} #pFijos{grid-area:fijos} #pFichas{grid-area:fichas} #pMenu{grid-area:menu} #pCompra{grid-area:compra}
 body[data-tab=inicio] .grid{grid-template-areas:"hero hero dia" "hoy tiempo agenda" "hoy actividad agenda" "hoy actividad habitos"}
 body[data-tab=inicio] :is(#pHoy,#pAgenda,#pHabitos){align-self:stretch}
 body[data-tab=inicio] #pDia{align-self:stretch}
 .agendaLista:focus,.movs:focus,.agendaLista:focus-visible,.movs:focus-visible{outline:none}
 body:not([data-tab=habitos]) #pHabitos .dias7{display:none}
-body[data-tab=agenda] .grid{grid-template-areas:"agenda agenda hoy" "agenda agenda habitos"}
+body[data-tab=agenda] .grid{grid-template-areas:"agenda agenda hoy" "agenda agenda compra" "agenda agenda habitos"}
 body[data-tab=habitos] .grid{grid-template-areas:"habitos habitos dia" "habitos habitos actividad"}
 body[data-tab=gastos] .grid{grid-template-areas:"gastos gastos fijos" "gastos gastos dia"}
 body[data-tab=notas] .grid{grid-template-areas:"notas notas actividad" "notas notas tiempo"}
 body[data-tab=fichas] .grid{grid-template-areas:"fichas fichas fichas"}
-body[data-tab=menu] .grid{grid-template-areas:"menu menu agenda"}
+body[data-tab=menu] .grid{grid-template-areas:"menu menu compra"}
 body[data-tab=inicio] :is(#pHero,#pDia,#pHoy,#pTiempo,#pActividad,#pAgenda,#pHabitos),
-body[data-tab=agenda] :is(#pAgenda,#pHoy,#pHabitos),
+body[data-tab=agenda] :is(#pAgenda,#pHoy,#pHabitos,#pCompra),
 body[data-tab=habitos] :is(#pHabitos,#pDia,#pActividad),
 body[data-tab=gastos] :is(#pGastos,#pFijos,#pDia),
 body[data-tab=notas] :is(#pNotas,#pActividad,#pTiempo),
 body[data-tab=fichas] #pFichas,
-body[data-tab=menu] :is(#pMenu,#pAgenda){display:block}
+body[data-tab=menu] :is(#pMenu,#pCompra){display:block}
 /* en Inicio la agenda es compacta: sin calendario, sin hoy (ya está en «Hoy») y sin compra */
 body[data-tab=inicio] #pAgenda :is(.mes,.cal,#avisoG,.compraBloque,.rutBloque,.cumBloque,.atras,.diaCab.es-hoy,.diaCab.es-hoy + .lista,.diaCab.es-hoy + .vacio,.mas){display:none}
 body[data-tab=inicio] #pAgenda .agendaLista{max-height:330px}
@@ -283,6 +283,7 @@ body[data-tab=agenda] .cal button{aspect-ratio:2.1}
 
 /* compra */
 .compra{display:flex;flex-wrap:wrap;gap:7px}
+.compra button{font-size:14px;padding:7px 14px}
 .compra button{border:1px solid var(--line);background:rgba(16,30,62,.55);border-radius:99px;padding:5px 13px;font-size:13px}
 .compra button:hover{border-color:var(--line2)}
 .compra button.si{text-decoration:line-through;color:var(--dim2);border-style:dashed}
@@ -567,7 +568,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .fila .x,.nota .x{opacity:.55}
   .reloj .proxDias{display:none}
   body[data-tab=habitos] #pHabitos{order:-1}
-  body[data-tab=menu] #pAgenda{display:none}
+  body[data-tab=agenda] #pCompra{order:1}
   .tabs button{font-size:10px}
   body[data-tab=gastos] #pFijos{order:1}
   .cal button{aspect-ratio:1}
@@ -777,10 +778,6 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
         <div class="sub">Cumpleaños <button class="mini" id="bNuevoCumple" style="margin-left:auto">+ Añadir</button></div>
         <ul class="lista cumples" id="cumples"></ul>
       </div>
-      <div class="compraBloque">
-        <div class="sub">Lista de la compra <button class="mini" id="bCompartir" style="margin-left:auto">Compartir</button><button class="mini" id="bLimpiaCompra">Quitar compradas</button></div>
-        <div class="compra" id="compra"></div>
-      </div>
       <div class="pie soloInicio"><button class="ver" data-ir="agenda">Abrir agenda ›</button></div>
     </section>
 
@@ -817,6 +814,12 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
       <div class="ph"><span class="ico" style="color:#fb923c;background:rgba(251,146,60,.14)"><svg><use href="#i-menu"/></svg></span><h2>Menú de la semana</h2><div class="mas mesG"><button class="flecha" id="menuAnt" aria-label="Semana anterior">‹</button><span class="etq" id="menuSem"></span><button class="flecha" id="menuSig" aria-label="Semana siguiente">›</button></div></div>
       <div class="menuSemana" id="menuSemana"></div>
       <div class="botones"><button class="btn pri" id="bMenuCompra">🛒 Añadir a la compra lo que falta</button></div>
+    </section>
+
+    <section class="panel" id="pCompra">
+      <div class="ph"><span class="ico" style="color:#7dd3fc;background:rgba(125,211,252,.14)">🛒</span><h2 style="white-space:nowrap">Lista de la compra</h2><span class="num" id="numCompra"></span><div class="mas"><button class="mini" id="bCompartir">Compartir</button><button class="mini" id="bLimpiaCompra" title="Quitar lo ya comprado">Limpiar</button></div></div>
+      <form class="nuevoHab" id="fCompra" autocomplete="off"><input id="compraIn" placeholder="Añadir: leche, huevos y pan…" enterkeyhint="done"><button class="btn pri">Añadir</button></form>
+      <div class="compra" id="compra"></div>
     </section>
 
     <section class="panel" id="pFichas">
@@ -1943,6 +1946,12 @@ $('#bPushOff').onclick = async () => {
 $('#bPushProbar').onclick = async () => { (await navigator.serviceWorker.ready).showNotification('Nexo', {body:'Así te llegarán los avisos.', icon:'icono-192.png', badge:'aviso-96.png'}); };
 $('#bUbic').onclick = pideUbicacion;
 $('#bCompartir').onclick = compartirCompra;
+$('#fCompra').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#compraIn').value.trim(); if(!v) return;
+  const a = P.interpreta('comprar ' + v);
+  if(a?.tipo === 'compra'){ ejecuta(a, false); $('#compraIn').value = ''; }
+});
 $('#bNuevoCumple').onclick = () => editar('cumple', {id:uid(), nombre:'', fecha:'', ideas:[], nueva:true});
 $('#conversaIn').addEventListener('change', () => ajuste('conversa', $('#conversaIn').checked));
 $('#personaIn').addEventListener('change', () => ajuste('persona', $('#personaIn').value));
@@ -2170,9 +2179,10 @@ function pintaTareas(){
   $('#tareas').innerHTML = sinFecha.map(filaTarea).join('') + hechas.slice(0, 5).map(filaTarea).join('') || '<div class="vacio">Nada pendiente sin fecha. Escribe «tengo que…».</div>';
   $('#bLimpiaHechas').hidden = !hechas.length;
   const cs = [...db.compra].sort((a, b) => (a.hecha - b.hecha) || (a.t - b.t));
-  $('#compra').innerHTML = cs.map(c => `<button class="${c.hecha ? 'si' : ''}" data-compra="${esc(c.id)}">${esc(c.texto)}</button>`).join('') || '<div class="vacio">Vacía. Escribe «comprar leche y pan».</div>';
+  $('#compra').innerHTML = cs.map(c => `<button class="${c.hecha ? 'si' : ''}" data-compra="${esc(c.id)}">${esc(c.texto)}</button>`).join('') || '<div class="vacio">Vacía. Escribe arriba o di «comprar leche y pan».</div>';
   $('#bLimpiaCompra').hidden = !cs.some(c => c.hecha);
-  $('#bCompartir').textContent = temaCompra() ? 'Compartida 🔗' : 'Compartir';
+  $('#bCompartir').textContent = temaCompra() ? '🔗 Compartida' : 'Compartir';
+  { const pend = db.compra.filter(c => !c.hecha).length; $('#numCompra').textContent = pend || ''; }
   pintaHabitos(); pintaFichas(); pintaMenu(); pintaTimers();
   $('#cumples').innerHTML = cumplesOrden().slice(0, 8).map(({c, p}) => filaCumple(c, p)).join('') || '<div class="vacio">Di «el cumpleaños de Laura es el 20 de marzo».</div>';
   $('#rutinas').innerHTML = db.rutinas.map(r => `<li class="fila" data-rutina="${esc(r.id)}"><span class="hora">🔁</span><span class="txt"><b>${esc(r.titulo)}</b><small>${esc(descRep(r))}</small></span><button class="x" data-borra aria-label="Borrar">✕</button></li>`).join('') || '<div class="vacio">Di «todos los días a las 9 tomar la pastilla» o «un día sí y otro no regar las plantas».</div>';
