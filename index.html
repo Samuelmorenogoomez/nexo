@@ -1326,6 +1326,7 @@ function filaRutina(r, hora, f){
   const hecho = rutHecha(r, hora, f);
   return `<li class="fila${hecho ? ' hecha' : ''}" data-rut="${esc(r.id)}|${esc(hora)}|${f}"><button class="check${hecho ? ' si' : ''}" data-rhecha aria-label="Hecho"></button><span class="hora">${hora ? esc(hora) : '—'}</span><span class="txt"><b>${esc(r.titulo)}</b><small>🔁 ${r.fin && r.horas.length === 1 ? esc(r.horas[0] + '–' + r.fin) + ' · ' : ''}${esc(descRep(r).replace(/ de \d\d:\d\d a \d\d:\d\d$/, ''))}</small></span></li>`;
 }
+const tomasDia = f => db.rutinas.filter(r => tocaRutina(r, f)).flatMap(r => (r.horas.length ? r.horas : ['']).map(hora => ({r, hora, hecha:rutHecha(r, hora, f)})));
 const rutinasDia = f => db.rutinas.filter(r => tocaRutina(r, f)).flatMap(r => (r.horas.length ? r.horas : ['']).map(hora => ({k:hora, html:filaRutina(r, hora, f)})));
 
 /* ================= hábitos ================= */
@@ -1588,13 +1589,14 @@ function pintaResumen(){
   if(!document.body.classList.contains('oyendo')){
     const partes = [];
     if(quedan.length) partes.push(`${quedan.length} evento${quedan.length > 1 ? 's' : ''}`);
-    if(deHoy.length) partes.push(`${deHoy.length} tarea${deHoy.length > 1 ? 's' : ''}`);
-    $('#estadoAsist').innerHTML = '<b>Nexo</b> ' + (partes.length ? `· te queda${quedan.length + deHoy.length > 1 ? 'n' : ''} ${lista(partes)} para hoy` : 'listo para ayudarte');
+    const nT = deHoy.length + tomasDia(h).filter(x => !x.hecha && (!x.hora || x.hora > hhmm(d))).length;
+    if(nT) partes.push(`${nT} tarea${nT > 1 ? 's' : ''}`);
+    $('#estadoAsist').innerHTML = '<b>Nexo</b> ' + (partes.length ? `· te queda${quedan.length + nT > 1 ? 'n' : ''} ${lista(partes)} para hoy` : 'listo para ayudarte');
   }
-  $('#cntAgenda').textContent = (evs.length + deHoy.length) || ''; $('#numTareas').textContent = pend.length || '';
+  $('#cntAgenda').textContent = (evs.length + deHoy.length + tomasDia(h).filter(x => !x.hecha).length) || ''; $('#numTareas').textContent = pend.length || '';
   // anillos del día
   const ym = h.slice(0, 7), gastado = movsMes(ym).filter(g => !g.ingreso).reduce((s, g) => s + g.importe, 0), pr = +db.ajustes.presupuesto || 0;
-  const hechasHoy = db.tareas.filter(t => t.hecha && t.hechaEn && iso(new Date(t.hechaEn)) === h).length, totalT = hechasHoy + deHoy.length;
+  const tomas = tomasDia(h), hechasHoy = db.tareas.filter(t => t.hecha && t.hechaEn && iso(new Date(t.hechaEn)) === h).length + tomas.filter(x => x.hecha).length, totalT = db.tareas.filter(t => t.hecha && t.hechaEn && iso(new Date(t.hechaEn)) === h).length + deHoy.length + tomas.length;
   const habHoy = db.habitos.filter(x => regHab(x.id, h)).length;
   pon1('#anillos',
     anillo(pr ? gastado / pr : 1, pr ? Math.round(gastado / pr * 100) + '%' : eur0(gastado), pr ? 'Presupuesto' : 'Gastado', pr ? `${esc(eur0(gastado))} de ${esc(eur0(pr))}` : 'este mes', 'gastos', gastado > pr && pr ? ['#ff9f43', '#ff5c7a'] : ['#ffcf70', '#ff9f43']) +
@@ -1680,9 +1682,8 @@ function pintaHoy(){
   const evs = eventosDia(h);
   html += '<div class="sub">Eventos</div>' + (evs.length ? `<ul class="lista">${evs.map(e => filaEvento(e)).join('')}</ul>` : '<div class="vacio">Nada en la agenda hoy.</div>');
   const tar = pendientes().filter(t => t.fecha && t.fecha <= h).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
-  html += '<div class="sub">Tareas de hoy</div>' + (tar.length ? `<ul class="lista">${tar.map(filaTarea).join('')}</ul>` : `<div class="vacio">${pendientes().length ? 'Nada urgente. Tienes ' + pendientes().length + ' sin fecha o para más adelante.' : 'Todo hecho.'}</div>`);
-  const rutHoy = rutinasDia(h);
-  if(rutHoy.length) html += `<div class="sub">Recordatorios de hoy</div><ul class="lista">${rutHoy.sort((a, b) => a.k.localeCompare(b.k)).map(x => x.html).join('')}</ul>`;
+  const itemsHoy = [...tar.map(t => ({k:(t.fecha < h ? '0' : '1') + (t.hora || ''), html:filaTarea(t)})), ...rutinasDia(h).map(x => ({k:'1' + x.k, html:x.html}))].sort((a, b) => a.k.localeCompare(b.k));
+  html += '<div class="sub">Tareas de hoy</div>' + (itemsHoy.length ? `<ul class="lista">${itemsHoy.map(x => x.html).join('')}</ul>` : `<div class="vacio">${pendientes().length ? 'Nada urgente. Tienes ' + pendientes().length + ' sin fecha o para más adelante.' : 'Todo hecho.'}</div>`);
   const pagosHoy = db.gastos.filter(g => g.previsto && g.fecha === h);
   if(pagosHoy.length) html += `<div class="sub">Pagos de hoy</div><ul class="lista">${pagosHoy.map(filaPago).join('')}</ul>`;
   const man = eventosDia(sumaD(h, 1));
@@ -1820,7 +1821,7 @@ function parteDia(){
   const recs = db.rutinas.filter(r => tocaRutina(r, h)).flatMap(r => r.horas.filter(x => x > hm && !rutHecha(r, x, h)).map(x => ({x, t:r.titulo}))).sort((a, b) => a.x.localeCompare(b.x));
   frases.push(quedan.length ? `Te queda${quedan.length > 1 ? 'n' : ''} ${quedan.length === 1 ? 'una cosa' : quedan.length + ' cosas'} en la agenda: ${lista(quedan.slice(0, 3).map(e => e.titulo + (e.hora && !e.todoDia ? ' a las ' + e.hora : '')))}.` : 'Agenda libre el resto del día.');
   if(recs.length) frases.push(`Próximo recordatorio: ${recs[0].t} a las ${recs[0].x}.`);
-  const atras = pendientes().filter(t => t.fecha && t.fecha < h).length, hoyT = pendientes().filter(t => t.fecha === h).length;
+  const atras = pendientes().filter(t => t.fecha && t.fecha < h).length, hoyT = pendientes().filter(t => t.fecha === h).length + tomasDia(h).filter(x => !x.hecha && (!x.hora || x.hora > hm)).length;
   if(atras || hoyT) frases.push(`${hoyT ? `${hoyT} tarea${hoyT > 1 ? 's' : ''} para hoy` : ''}${hoyT && atras ? ' y ' : ''}${atras ? `${atras} atrasada${atras > 1 ? 's' : ''}` : ''}.`.replace(/^./, x => x.toUpperCase()));
   const pagos = db.gastos.filter(g => g.previsto && g.fecha === h);
   if(pagos.length) frases.push(`Hoy se paga ${lista(pagos.map(g => g.concepto + ' (' + eur0(g.importe) + ')'))}.`);
