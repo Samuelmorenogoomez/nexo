@@ -223,8 +223,8 @@
   function quitaPrefijo(t) {
     const bajo = sinTildes(String(t).toLowerCase());
     const m = RX_PREFIJO.exec(bajo);
-    if (!m || (!m[1] && !m[2])) return t;                       // solo si había verbo («créame») o tipo («tarea»)
-    const resto = String(t).slice(m[0].length).trim();
+    if (!m || (!m[1] && !m[2])) { const r = String(t).replace(/^\s*(?:(?:que sea|que diga|que ponga|:)\s*)+/i, ''); return r !== t && r.trim() ? capital(r.trim()) : t; }   // solo si había verbo («créame») o tipo («tarea»)
+    const resto = String(t).slice(m[0].length).trim().replace(/^(?:(?:que sea|que diga|que ponga|llamad[oa]|:)\s*)+/i, '');
     return resto ? capital(resto) : t;
   }
 
@@ -232,14 +232,14 @@
   const DIA_NUM = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, domingo: 7 };
   function leeRutina(original, b, ahora) {
     const DIAS_RX = '(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)';
-    const RX_REP = new RegExp('\\b(un dia si y (?:un dia|otro) no|dia si,? dia no|cada (?:dos|2|tres|3|cuatro|4|cinco|5|seis|6|siete|7|\\d{1,2}) dias|todos los dias|todas las (?:mananas|tardes|noches)|cada dia|a diario|diariamente|entre semana|de lunes a viernes|(?:los |cada )?fines? de semana|(?:todos )?los ' + DIAS_RX + '(?:(?:,| y| e) ?(?:los )?' + DIAS_RX + ')*|cada ' + DIAS_RX + '(?:(?:,| y) (?:cada )?' + DIAS_RX + ')*)\\b');
+    const RX_REP = new RegExp('\\b((?:un )?dia si,?(?: y)?,? (?:(?:un )?dia|otro) no|(?:en |a )?dias alternos|cada (?:dos|2|tres|3|cuatro|4|cinco|5|seis|6|siete|7|\\d{1,2}) dias|todos los dias|todas las (?:mananas|tardes|noches)|cada dia|a diario|diariamente|entre semana|de lunes a viernes|(?:los |cada )?fines? de semana|(?:todos )?los ' + DIAS_RX + '(?:(?:,| y| e) ?(?:los )?' + DIAS_RX + ')*|cada ' + DIAS_RX + '(?:(?:,| y) (?:cada )?' + DIAS_RX + ')*)\\b');
     const mr = RX_REP.exec(b);
     if (!mr) return null;
     const rep = mr[1];
     const tapa = [[mr.index, mr.index + mr[0].length]];
     let dias = [1, 2, 3, 4, 5, 6, 7], cada = null;
     const NUMS = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7 };
-    if (/dia si/.test(rep)) cada = 2;
+    if (/dia si|alternos/.test(rep)) cada = 2;
     else if (/^cada \S+ dias$/.test(rep)) { const n = rep.split(' ')[1]; cada = NUMS[n] || +n || 2; }
     else if (/entre semana|de lunes a viernes/.test(rep)) dias = [1, 2, 3, 4, 5];
     else if (/fines? de semana/.test(rep)) dias = [6, 7];
