@@ -84,6 +84,10 @@ if (cfg.resumen && ahora >= min(cfg.hora) && ahora < min(cfg.hora) + 180 && !ya(
   const lineas = [];
   lineas.push(evs.length ? 'Agenda: ' + evs.slice(0, 4).map(e => (e.h ? e.h + ' ' : '') + e.t).join(' · ') + (evs.length > 4 ? ` y ${evs.length - 4} más` : '') : 'Agenda libre hoy.');
   if (deHoy.length || atrasadas.length) lineas.push(`Tareas: ${deHoy.length} para hoy${atrasadas.length ? `, ${atrasadas.length} atrasada${atrasadas.length > 1 ? 's' : ''}` : ''}.`);
+  const cumHoy = (db.cumples || []).filter(c => c.fecha === hoy.slice(5));
+  if (cumHoy.length) lineas.push('🎂 Hoy es el cumpleaños de ' + cumHoy.map(c => c.nombre).join(' y ') + '.');
+  const cuiHoy = (db.fichas || []).flatMap(f => (f.cuidados || []).filter(c => c.proxima === hoy).map(c => c.nombre + ' (' + f.nombre + ')'));
+  if (cuiHoy.length) lineas.push('Toca hoy: ' + cuiHoy.join(', ') + '.');
   const rutHoy = (db.rutinas || []).filter(r => tocaRut(r, hoy));
   if (rutHoy.length) lineas.push('Hoy toca: ' + rutHoy.map(r => r.titulo + ((r.horas || []).length ? ' (' + r.horas.join(', ') + ')' : '')).join(', ') + '.');
   const pagos = (db.gastos || []).filter(g => g.previsto && !g.ingreso && g.fecha === hoy);
@@ -120,6 +124,50 @@ if (cfg.tareas) {
     const k = `rut|${r.id}|${hoy}|${hora}`;
     if (!ya(k) && !hechas.has(`${r.id}@${hora}|${hoy}`) && ahora >= min(hora) && ahora < min(hora) + 45) { marca(k); await avisa(r.titulo, `Recordatorio de las ${hora}`, 'rut-' + r.id); }
   }
+}
+
+// 2c. cuidados de las fichas (vacunas, ITV, seguros…) y cumpleaños: unos días antes y el mismo día (de 9:00 a 22:00)
+const dias = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
+const fCorta = f => new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(f + 'T12:00:00Z')).replace(/\./g, '');
+if (cfg.tareas && ahora >= 9 * 60 && ahora < 22 * 60) {
+  for (const f of db.fichas || []) for (const c of f.cuidados || []) {
+    if (!c.proxima) continue;
+    const d = dias(hoy, c.proxima), antes = c.avisar ?? 7;
+    if (d === antes && antes > 0 && !ya(`cuiP|${c.id}|${c.proxima}`)) { marca(`cuiP|${c.id}|${c.proxima}`); await avisa(`${c.nombre} · ${f.nombre}`, `Dentro de ${d} día${d === 1 ? '' : 's'} (${fCorta(c.proxima)}).`, 'cui-' + c.id); }
+    if (d === 0 && !ya(`cuiH|${c.id}|${c.proxima}`)) { marca(`cuiH|${c.id}|${c.proxima}`); await avisa(`Hoy toca: ${c.nombre}`, f.nombre, 'cui-' + c.id); }
+  }
+  for (const c of db.cumples || []) {
+    if (!c.fecha) continue;
+    let f = hoy.slice(0, 4) + '-' + c.fecha; if (f < hoy) f = (+hoy.slice(0, 4) + 1) + '-' + c.fecha;
+    const d = dias(hoy, f), anos = c.anio ? +f.slice(0, 4) - c.anio : null;
+    if (d === 7 && !ya(`cum7|${c.id}|${f}`)) { marca(`cum7|${c.id}|${f}`); await avisa(`🎂 ${c.nombre}: cumpleaños en una semana`, `El ${fCorta(f)}${anos ? ', cumple ' + anos : ''}.${(c.ideas || []).length ? ' Ideas: ' + c.ideas.join(', ') + '.' : ''}`, 'cum-' + c.id); }
+    if (d === 0 && !ya(`cum0|${c.id}|${f}`)) { marca(`cum0|${c.id}|${f}`); await avisa(`🎂 Hoy es el cumpleaños de ${c.nombre}`, anos ? `Cumple ${anos}.` : '¡No olvides felicitarle!', 'cum-' + c.id); }
+  }
+}
+
+// 2d. lista de la compra compartida: aplica lo que haya cambiado la otra persona y la vuelve a publicar para que no caduque
+if (db.ajustes?.compraTopic) {
+  try {
+    const T = 'https://ntfy.sh/' + db.ajustes.compraTopic;
+    const msgs = (await (await fetch(T + '/json?poll=1&since=all')).text()).trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(m => m.event === 'message');
+    const vistos = new Set(est.compraVistos || []); let cambio = false;
+    db.compra ||= []; db.borrados ||= {};
+    for (const m of msgs) {
+      if (vistos.has(m.id)) continue; vistos.add(m.id);
+      let o; try { o = JSON.parse(m.message); } catch { continue; }
+      if (o.k !== 'op') continue;
+      const it = db.compra.find(c => c.id === o.id);
+      if (o.op === 'add' && !it && !db.borrados[o.id]) { db.compra.push({ id: o.id, texto: String(o.texto).slice(0, 80), hecha: false, t: Date.now() }); cambio = true; }
+      else if ((o.op === 'tick' || o.op === 'untick') && it) { it.hecha = o.op === 'tick'; it.t = Date.now(); cambio = true; }
+      else if (o.op === 'del' && it) { db.compra = db.compra.filter(c => c !== it); db.borrados[it.id] = Date.now(); cambio = true; }
+    }
+    est.compraVistos = [...vistos].slice(-500);
+    if (cambio) await gh('/gists/' + GIST_ID, { method: 'PATCH', body: JSON.stringify({ files: { 'nexo.json': { content: JSON.stringify(db) } } }) });
+    if (cambio || Date.now() - (est.compraSnapT || 0) > 5 * 3600e3) {
+      await fetch(T, { method: 'POST', body: JSON.stringify({ k: 'snap', items: db.compra.map(c => ({ id: c.id, texto: c.texto, hecha: !!c.hecha })), t: Date.now() }) });
+      est.compraSnapT = Date.now();
+    }
+  } catch {}
 }
 
 // 3. gastos grandes y presupuesto

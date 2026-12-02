@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lista de la compra</title>
+<meta name="theme-color" content="#030814">
+<link rel="icon" href="icono-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(700px 400px at 50% 0,rgba(42,107,255,.22),transparent 70%),#030814;color:#e8f0ff;font:16px/1.5 Inter,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:520px;margin:0 auto}
+h1{font:600 26px Sora,sans-serif;margin:8px 0 2px}
+.sub{color:#93a6c8;font-size:13px;margin-bottom:18px}
+form{display:flex;gap:8px;margin-bottom:16px}
+input{flex:1;min-width:0;background:#06102a;border:1px solid rgba(110,170,255,.32);border-radius:12px;padding:12px 14px;color:#e8f0ff;font:inherit;outline:0}
+input:focus{border-color:#4c9bff}
+button{font:inherit;cursor:pointer}
+.anadir{border:0;border-radius:12px;padding:0 18px;background:linear-gradient(135deg,#5aa8ff,#2a6bff);color:#fff;font-weight:600}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(18,34,72,.6);border:1px solid rgba(110,160,255,.13)}
+li.si span{text-decoration:line-through;color:#5d7096}
+li span{flex:1;min-width:0;word-break:break-word}
+.check{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid rgba(110,170,255,.45);background:transparent;padding:0}
+li.si .check{background:#4c9bff;border-color:#4c9bff}
+.x{border:0;background:none;color:#93a6c8;width:32px;height:32px;border-radius:50%;flex:none}
+.vacio,.estado{color:#5d7096;font-size:14px;text-align:center;padding:16px 0}
+.pie{margin-top:22px;color:#5d7096;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>🛒 Lista de la compra</h1>
+  <div class="sub">Compartida desde Nexo · los cambios se ven al momento en los dos lados</div>
+  <form id="f" autocomplete="off"><input id="nuevo" placeholder="Añadir: leche, pan…" enterkeyhint="send"><button class="anadir">Añadir</button></form>
+  <ul id="lista"></ul>
+  <div class="estado" id="estado">Cargando…</div>
+  <div class="pie">Desde aquí solo se ve y se cambia esta lista.</div>
+</main>
+<script>
+'use strict';
+// Lista compartida por un canal de ntfy.sh: la última «foto» de la lista + los cambios posteriores.
+const TEMA = decodeURIComponent(location.hash.slice(1)).replace(/[^a-z0-9-]/gi, '');
+const URL_T = 'https://ntfy.sh/' + TEMA;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+let mensajes = [], propios = [];
+function estado(){
+  // la foto más reciente y, encima, los cambios de después (por orden)
+  const ordenados = [...mensajes].sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1));
+  let items = [], desde = 0;
+  for(const m of ordenados){ const o = m.o; if(o?.k === 'snap'){ items = o.items.map(x => ({...x})); desde = m.time; } }
+  const ops = [...ordenados.filter(m => m.time >= desde && m.o?.k === 'op').map(m => m.o), ...propios];
+  for(const o of ops){
+    const it = items.find(x => x.id === o.id);
+    if(o.op === 'add' && !it) items.push({id:o.id, texto:o.texto, hecha:false});
+    if(o.op === 'tick' && it) it.hecha = true;
+    if(o.op === 'untick' && it) it.hecha = false;
+    if(o.op === 'del' && it) items = items.filter(x => x !== it);
+  }
+  return items;
+}
+function pinta(){
+  const items = estado().sort((a, b) => a.hecha - b.hecha);
+  $('#lista').innerHTML = items.map(x => `<li class="${x.hecha ? 'si' : ''}" data-id="${esc(x.id)}"><button class="check" data-t aria-label="Comprado"></button><span>${esc(x.texto)}</span><button class="x" data-del aria-label="Quitar">✕</button></li>`).join('');
+  $('#estado').textContent = items.length ? '' : 'La lista está vacía.';
+}
+const lee = l => { try{ const m = JSON.parse(l); if(m.event !== 'message') return null; m.o = JSON.parse(m.message); return m; }catch{ return null; } };
+async function carga(){
+  if(!TEMA){ $('#estado').textContent = 'Enlace incompleto: pide que te lo envíen otra vez.'; return; }
+  try{
+    const txt = await (await fetch(URL_T + '/json?poll=1&since=all')).text();
+    mensajes = txt.trim().split('\n').map(lee).filter(Boolean);
+    propios = propios.filter(p => !mensajes.some(m => m.o?.k === 'op' && m.o.uid === p.uid));
+    pinta();
+  }catch{ $('#estado').textContent = 'Sin conexión. Reintentando…'; }
+}
+async function manda(op){
+  op.uid = Math.random().toString(36).slice(2); op.t = Date.now(); op.k = 'op'; op.de = 'invitado';
+  propios.push(op); pinta();
+  try{ await fetch(URL_T, {method:'POST', body:JSON.stringify(op)}); }catch{}
+}
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  for(const t of $('#nuevo').value.split(/,| y /).map(x => x.trim()).filter(Boolean)) manda({op:'add', id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), texto:t.charAt(0).toUpperCase() + t.slice(1)});
+  $('#nuevo').value = '';
+});
+$('#lista').addEventListener('click', e => {
+  const li = e.target.closest('li'); if(!li) return;
+  const it = estado().find(x => x.id === li.dataset.id); if(!it) return;
+  if(e.target.closest('[data-del]')) manda({op:'del', id:it.id});
+  else manda({op:it.hecha ? 'untick' : 'tick', id:it.id});
+});
+carga();
+// cambios en directo
+if(TEMA && 'EventSource' in window){ const es = new EventSource(URL_T + '/sse'); es.onmessage = e => { const m = lee(e.data); if(m && !mensajes.some(x => x.id === m.id)){ mensajes.push(m); propios = propios.filter(p => p.uid !== m.o?.uid); pinta(); } }; }
+setInterval(carga, 60000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) carga(); });
+</script>
+</body>
+</html>

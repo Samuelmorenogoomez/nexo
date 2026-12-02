@@ -217,6 +217,19 @@
     return null;
   }
 
+  // ---- varias órdenes en una frase: «apunta 12 de cena y recuérdame llamar a mamá mañana» ----
+  const VERBOS_ORDEN = '(?:recuerdame|recuerda|apunta|apuntame|anota|anade|añade|pon|ponme|crea|creame|tengo que|hay que|nota|gasto|gaste|he gastado|pague|compra|comprar|borra|quita|elimina|cancela|avisame|cita|evento|tarea|nuevo habito|he hecho|he entrenado|ingreso|cobre)';
+  function divide(texto) {
+    const orig = String(texto || '').normalize('NFC'), bajo = sinTildes(orig.toLowerCase());
+    const rx = new RegExp('\\s*(?:;|\\.\\s+|\\by luego\\b|\\by despues\\b|\\by ademas\\b|,?\\s+y (?=' + VERBOS_ORDEN + '\\b)|,\\s+(?=' + VERBOS_ORDEN + '\\b))\\s*', 'g');
+    const partes = []; let ini = 0, m;
+    while ((m = rx.exec(bajo))) { if (m.index > ini) partes.push(orig.slice(ini, m.index)); ini = m.index + m[0].length; if (!m[0].length) rx.lastIndex++; }
+    partes.push(orig.slice(ini));
+    const limpias = partes.map(p => p.trim()).filter(p => p.length > 1);
+    // si un trozo no se entiende solo, mejor no partir
+    return limpias.length > 1 && limpias.every(p => interpreta(p)) ? limpias : [orig.trim()];
+  }
+
   // ---- quitar la parte de la orden del título ----
   // «créame una tarea que sea X», «hazme un evento de X», «quiero que me pongas un recordatorio para X» → «X»
   const RX_PREFIJO = /^\s*(?:(?:oye|nexo|por favor)[,\s]+)*(?:(?:quiero|necesito|me gustaria|puedes)\s+(?:que\s+)?(?:me\s+)?)?(?:(crea(?:r|me|s)?|creame|hazme|haz|hacer|pon(?:me|er|gas)?|anade(?:me)?|anadir|apunta(?:me|r)?|anota(?:me|r)?|agrega(?:me|r)?|mete(?:me|r)?|programa(?:me|r)?|guarda(?:me|r)?|recuerdame|avisame)\s+)?(?:(?:un|una|el|la|nuevo|nueva|otra|otro)\s+)*(tareas?|eventos?|citas?|recordatorios?|avisos?|alarmas?|habitos?|pendientes?|rutinas?)?\s*(?:(?:que sea|que diga|que ponga|llamad[oa]|con el nombre|de|para|sobre)\s+|:\s*)?/;
@@ -309,6 +322,38 @@
 
     if (/^(buenos dias|buenas tardes|buenas noches|hola|hey|oye)( nexo)?[.!,]*$|^(dame el |el )?parte( del dia)?\b|^(resumen|informe) del dia\b|^ponme al dia\b|^que hay hoy\b|^como va el dia\b|^novedades\b/.test(b)) return { tipo: 'consulta', que: 'parte' };
 
+    // cumpleaños: «el cumpleaños de Laura es el 20 de marzo», «Laura cumple años el 20/3», «cumple de mi madre el 5 de mayo de 1965»
+    let mc;
+    if ((mc = /^(?:apunta(?:me)?\s+|anade\s+|pon(?:me)?\s+)?(?:el\s+)?(?:cumpleanos|cumple)\s+(?:de\s+)?(.+?)\s+(?:es\s+|sera\s+|:\s*)?(?:el\s+)?(\d{1,2}(?:\s+de\s+[a-z]+(?:\s+de\s+\d{4})?|[\/-]\d{1,2}(?:[\/-]\d{2,4})?))\s*$/.exec(b)) ||
+        (mc = /^(.+?)\s+cumple(?:\s+anos)?\s+(?:el\s+)?(\d{1,2}(?:\s+de\s+[a-z]+(?:\s+de\s+\d{4})?|[\/-]\d{1,2}(?:[\/-]\d{2,4})?))\s*$/.exec(b))) {
+      const fe = /(\d{1,2})(?:\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?|[\/-](\d{1,2})(?:[\/-](\d{2,4}))?)/.exec(mc[2]);
+      const mes = fe[2] ? MESES.indexOf(fe[2] === 'setiembre' ? 'septiembre' : fe[2]) + 1 : +fe[4];
+      const anio = fe[3] || (fe[5] ? (fe[5].length === 2 ? (+fe[5] > 30 ? '19' : '20') + fe[5] : fe[5]) : null);
+      if (mes >= 1 && mes <= 12 && +fe[1] >= 1 && +fe[1] <= 31) {
+        const ini = b.indexOf(mc[1]), nombre = original.slice(ini, ini + mc[1].length).replace(/^(?:de|del)\s+/i, '').trim();
+        return { tipo: 'cumple', nombre: capital(nombre), fecha: String(mes).padStart(2, '0') + '-' + String(+fe[1]).padStart(2, '0'), ...(anio ? { anio: +anio } : {}) };
+      }
+    }
+    if (/^(proximos )?cumpleanos( proximos)?$|^que cumpleanos\b|^cumples\b/.test(b)) return { tipo: 'consulta', que: 'cumples' };
+    // «idea de regalo para Laura: unos auriculares»
+    if ((mc = /^(?:apunta\s+(?:una\s+)?)?idea(?:s)? (?:de )?regalo (?:para|a) (.+?)\s*[:,]\s*(.+)$|^(?:apunta\s+(?:una\s+)?)?idea(?:s)? (?:de )?regalo (?:para|a) (\S+(?: \S+)?) (.+)$/.exec(b))) {
+      const nom = mc[1] || mc[3], idea = mc[2] || mc[4];
+      const i1 = b.indexOf(nom), i2 = b.lastIndexOf(idea);
+      return { tipo: 'idea', nombre: capital(original.slice(i1, i1 + nom.length).trim()), idea: capital(original.slice(i2, i2 + idea.length).trim()) };
+    }
+    // «Venon pesa 4,2 kilos»
+    if ((mc = /^(.+?)\s+(?:pesa|ha pesado|peso)\s+(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|kilogramos?)?\s*$/.exec(b))) {
+      const i1 = b.indexOf(mc[1]);
+      return { tipo: 'peso', nombre: capital(original.slice(i1, i1 + mc[1].length).replace(/^(?:mi|el|la)\s+/i, '').trim()), kg: parseFloat(mc[2].replace(',', '.')) };
+    }
+    // «nueva mascota Luna», «añade el coche BMW Serie 1», «ficha de la casa»
+    if ((mc = /^(?:(?:crea(?:me)?|anade|nueva?|apunta|pon(?:me)?)\s+(?:una?\s+|el\s+|la\s+|mi\s+)?(?:ficha\s+(?:de\s+)?(?:la\s+|el\s+|mi\s+)?)?|ficha\s+(?:de\s+)?(?:la\s+|el\s+|mi\s+)?)(mascota|perro|perra|gato|gata|coche|moto|casa|piso|vivienda)\b\s*(?:que se llama\s+|llamad[oa]\s+|:\s*)?(.*)$/.exec(b)) && !/\b(a las|manana|hoy|€|euros)\b/.test(b)) {
+      const clase = /coche|moto/.test(mc[1]) ? 'coche' : /casa|piso|vivienda/.test(mc[1]) ? 'casa' : 'mascota';
+      const i1 = mc[2] ? b.lastIndexOf(mc[2]) : -1;
+      const nombre = i1 >= 0 ? capital(original.slice(i1, i1 + mc[2].length).trim()) : (clase === 'casa' ? 'Casa' : clase === 'coche' ? 'Coche' : 'Mascota');
+      return { tipo: 'ficha_nueva', clase, nombre, ...(/perr[oa]/.test(mc[1]) ? { especie: 'Perro' } : /gat[oa]/.test(mc[1]) ? { especie: 'Gato' } : {}) };
+    }
+
     // borrar en bloque: «quita todas las tareas de Venon», «cancela la cita del dentista», «vacía la compra»
     const mb = /^(?:quiero |puedes |por favor )?(?:quita(?:r|me)?|borra(?:r|me)?|elimina(?:r|me)?|cancela(?:r|me)?|vacia(?:r)?|limpia(?:r)?|anula(?:r)?)\s+(?:todas?\s+|todos?\s+)?(?:las\s+|los\s+|la\s+|el\s+|mis\s+|lo\s+)?(tareas?|pendientes?|eventos?|citas?|recordatorios?|avisos?|alarmas?|repetidos?|notas?|gastos?|(?:lista de (?:la )?)?compras?|todo)?\b\s*(hechas|completadas|terminadas|tachadas)?\s*(?:(?:de|del|de la|con|que sean?|sobre|que pongan?|que digan?|llamad[oa]s?|lo de)\s+)?(.*)$/.exec(b);
     if (mb && (mb[1] || mb[3])) {
@@ -368,7 +413,7 @@
 
     // notas
     let m;
-    if ((m = /^(nota|apunta(?:r)?|anota(?:r)?|idea|guarda(?:r)?)(?: (?:una )?nota)?(?: que)?\s*[:,]?\s+/.exec(b)) && !/\b(a|en) la (lista de la )?compra\b/.test(b) && !/(€|euros?\b)/.test(b)) {
+    if ((m = /^(nota|apunta(?:r)?|anota(?:r)?|idea|guarda(?:r)?)(?: (?:una )?nota)?(?: que)?\s*[:,]?\s+/.exec(b)) && !/\b(a|en) la (lista de la )?compra\b/.test(b) && !/(€|euros?\b)/.test(b) && !/^(?:apunta|anota)(?:r|me)? \d/.test(b)) {
       const t = original.slice(m[0].length).trim();
       if (m[1].startsWith('nota') || m[1].startsWith('idea') || !(leeFecha(crearLector(t), ahora))) return { tipo: 'nota', texto: capital(t) };
     }
@@ -398,7 +443,7 @@
     }
 
     // gastos
-    const verboGasto = /^(gasto|gastos|gaste|he gastado|pague|he pagado|me he gastado|me gaste|compre|he comprado)\b/;
+    const verboGasto = /^(gasto|gastos|gaste|he gastado|pague|he pagado|me he gastado|me gaste|compre|he comprado|(?:apunta|anota)(?:r|me)?(?= \d))\b/;
     const conMoneda = /(\d(?:[.,]\d{1,2})? ?(?:€|euros?\b|eur\b|pavos)|€ ?\d)/.test(b);
     const empiezaNumero = /^\d+(?:[.,]\d{1,2})?\s+[a-zñ]/.test(b) && !/^\d{1,2} de /.test(b);
     // pagos a futuro: «tengo que pagar 300 € del seguro el 15 de enero», «pagaré 120 € de ITV el viernes»
@@ -517,7 +562,7 @@
     return s.slice(0, 60);
   }
 
-  const api = { interpreta, interpretaAviso, limpiaBanco, periodo, categoria, iso, sinTildes, CATEGORIAS: Object.keys(CATEGORIAS).concat('Otros') };
+  const api = { divide, interpreta, interpretaAviso, limpiaBanco, periodo, categoria, iso, sinTildes, CATEGORIAS: Object.keys(CATEGORIAS).concat('Otros') };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NexoParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);
