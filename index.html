@@ -949,11 +949,7 @@ function describe(a){
 function responde(html, voz, texto){
   $('#respuesta').innerHTML = html;
   medirMando();
-  if(voz && db.ajustes.voz !== false && 'speechSynthesis' in window){
-    const u = new SpeechSynthesisUtterance(texto || $('#respuesta').textContent.replace('Deshacer', ''));
-    u.lang = 'es-ES'; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('es')); if(v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  }
+  if(voz && db.ajustes.voz !== false) habla(texto || $('#respuesta').textContent.replace('Deshacer', ''));
   clearTimeout(responde.t);
   responde.t = setTimeout(() => { if(!$('#respuesta').matches(':hover')){ $('#respuesta').innerHTML = ''; medirMando(); } }, 15000);
 }
@@ -1121,12 +1117,35 @@ document.addEventListener('keydown', e => {
 $('#respuesta').addEventListener('click', e => { if(e.target.closest('[data-deshacer]')) ejecuta({tipo:'deshacer'}, false); });
 
 /* voz */
+// Voz de respuesta. En Chrome para Android, cancel() seguido de speak() no dice nada, y si el micrófono
+// acaba de soltar el audio tampoco: se espera un momento y solo se cancela si de verdad está hablando.
+function vozEs(){
+  const vs = 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+  return vs.find(v => v.lang === 'es-ES' && v.localService) || vs.find(v => v.lang === 'es-ES') || vs.find(v => v.lang?.startsWith('es')) || null;
+}
+if('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => vozEs();
+function habla(texto){
+  if(!('speechSynthesis' in window) || !texto) return;
+  const s = speechSynthesis;
+  if(s.speaking || s.pending) s.cancel();
+  setTimeout(() => {
+    const u = new SpeechSynthesisUtterance(texto.replace(/\s+/g, ' ').trim());
+    u.lang = 'es-ES'; const v = vozEs(); if(v) u.voice = v;
+    s.resume(); s.speak(u);
+  }, 400);
+}
+// se «despierta» la voz dentro del toque al micrófono: Android no deja hablar después si no
+function despiertaVoz(){
+  if(!('speechSynthesis' in window) || despiertaVoz.hecho) return;
+  const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); despiertaVoz.hecho = true;
+}
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 if(!SR) $('#bMic').hidden = true;
 function escucha(){
   if(!SR) return;
   if(rec){ rec.stop(); return; }
+  despiertaVoz();
   rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = true; rec.maxAlternatives = 1;
   let final = '';
   $('#bMic').classList.add('oyendo');
