@@ -217,6 +217,17 @@
     return null;
   }
 
+  // ---- quitar la parte de la orden del título ----
+  // «créame una tarea que sea X», «hazme un evento de X», «quiero que me pongas un recordatorio para X» → «X»
+  const RX_PREFIJO = /^\s*(?:(?:oye|nexo|por favor)[,\s]+)*(?:(?:quiero|necesito|me gustaria|puedes)\s+(?:que\s+)?(?:me\s+)?)?(?:(crea(?:r|me|s)?|creame|hazme|haz|hacer|pon(?:me|er|gas)?|anade(?:me)?|anadir|apunta(?:me|r)?|anota(?:me|r)?|agrega(?:me|r)?|mete(?:me|r)?|programa(?:me|r)?|guarda(?:me|r)?|recuerdame|avisame)\s+)?(?:(?:un|una|el|la|nuevo|nueva|otra|otro)\s+)*(tareas?|eventos?|citas?|recordatorios?|avisos?|alarmas?|habitos?|pendientes?|rutinas?)?\s*(?:(?:que sea|que diga|que ponga|llamad[oa]|con el nombre|de|para|sobre)\s+|:\s*)?/;
+  function quitaPrefijo(t) {
+    const bajo = sinTildes(String(t).toLowerCase());
+    const m = RX_PREFIJO.exec(bajo);
+    if (!m || (!m[1] && !m[2])) return t;                       // solo si había verbo («créame») o tipo («tarea»)
+    const resto = String(t).slice(m[0].length).trim();
+    return resto ? capital(resto) : t;
+  }
+
   // ---- recordatorios repetidos ----
   const DIA_NUM = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, domingo: 7 };
   function leeRutina(original, b, ahora) {
@@ -278,14 +289,12 @@
     // título: el resto, sin «quiero un aviso … que sea»
     let resto = '';
     for (let i = 0; i < original.length; i++) resto += tapa.some(([p, q]) => i >= p && i < q) ? ' ' : original[i];
-    let titulo = resto
-      .replace(/^\s*(?:(?:quiero|necesito|pon(?:me)?|crea(?:me)?|hazme|programa(?:me)?)\s+)?(?:(?:un|una|el|la)\s+)?(?:aviso|avisos|recordatorio|recordatorios|alarma|alarmas)\b/i, ' ')
-      .replace(/^\s*(?:recu[eé]rdame|av[ií]same|acu[eé]rdate de)\b/i, ' ')
-      .replace(/\b(?:que sea|que diga|que ponga|para)\b\s*:?/i, ' ');
-    titulo = capital(limpia(titulo.replace(/\s+/g, ' ')));
+    let titulo = quitaPrefijo(limpia(resto.replace(/\s+/g, ' ')))
+      .replace(/^\s*(?:recu[eé]rdame|av[ií]same|acu[eé]rdate de)\b\s*(?:de |que |a )?/i, '');
+    titulo = capital(limpia(quitaPrefijo(titulo)));
     if (!titulo) return null;
     // «todos los días leer» (sin hora ni salto de días) es más bien un hábito
-    if (!horas.length && !cada) return dias.length === 7 ? { tipo: 'habito_nuevo', nombre: titulo } : null;
+    if (!horas.length && !cada && !/\b(tareas?|recordatorios?|avisos?|eventos?|pendientes?)\b/.test(b)) return dias.length === 7 ? { tipo: 'habito_nuevo', nombre: titulo } : null;
     return { tipo: 'rutina', titulo, horas: [...new Set(horas)].sort(), ...(fin ? { fin } : {}), dias, cada, desde: desde || iso(ahora) };
   }
 
@@ -422,7 +431,7 @@
 
     // recordatorios, tareas y eventos
     const L = crearLector(original);
-    const recordatorio = !!L.busca(/^(recuerdame|recuerda(?:me)?|recordar|recordatorio|avisame|aviso|acuerdate de)( de| que| a)?\b/);
+    const recordatorio = !!L.busca(/^(recuerdame|recuerda(?:me)?|recordar|recordatorio|avisame|aviso|acuerdate de)( de| que| a)?\b/) || /\b(recordatorio|aviso|alarma|avisame|recuerdame)\b/.test(b);
     const tarea = !recordatorio && !!L.busca(/^(tarea|nueva tarea|pendiente|to ?do|apunta tarea|anade tarea|anadir tarea)\b:?|^(tengo que|hay que|debo)\b/);
     const quedada = !!L.busca(/^(he|hemos) quedado\b/);
     L.busca(/^(evento|nuevo evento|anade(?: un)? evento|anadir evento|crea(?:r)?(?: un)? evento|agenda(?:r)?|apunta)\b:?/);
@@ -431,7 +440,7 @@
     const noche = /\b(cena|cenar|copas?|fiesta|discoteca|concierto|cine|noche)\b/.test(L.bajo);
     const h = leeHora(L, per?.p || null, noche);
     const dur = leeDuracion(L);
-    let titulo = capital(limpia(L.resto()));
+    let titulo = capital(limpia(quitaPrefijo(limpia(L.resto()))));
     if (quedada) titulo = 'Quedada ' + (/^con\b/i.test(titulo) ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : 'con ' + titulo);
     const bajoTitulo = sinTildes(titulo.toLowerCase());
 
