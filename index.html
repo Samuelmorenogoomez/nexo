@@ -444,6 +444,16 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
 
   <h4>Voz</h4>
   <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="vozIn"> Contestar en voz alta cuando dicto</label>
+  <div class="dos" style="margin-top:10px">
+    <div class="campo"><label>Voz (las que tiene este aparato)</label><select id="vozSel"></select></div>
+    <div class="campo"><label>Trato</label><select id="vozTrato"><option value="">Sin trato</option><option value="señor">«Señor»</option><option value="señora">«Señora»</option><option value="nombre">Por tu nombre</option></select></div>
+  </div>
+  <div class="dos">
+    <div class="campo"><label>Tono <span id="vozTonoV"></span></label><input type="range" id="vozTono" min="0.5" max="1.5" step="0.05"></div>
+    <div class="campo"><label>Velocidad <span id="vozVelV"></span></label><input type="range" id="vozVel" min="0.7" max="1.4" step="0.05"></div>
+  </div>
+  <div class="botones" style="margin-top:0"><button class="btn" id="bVozProbar">Probar voz</button></div>
+  <p style="font-size:12px;color:var(--dim)">Para más voces: Ajustes de Android → Salida de texto a voz → motor de Google → instalar voces de español. Las voces «de red» suelen sonar más naturales.</p>
 
   <h4>Copia</h4>
   <div class="botones"><button class="btn" id="bExport">Descargar copia (JSON)</button></div>
@@ -1119,18 +1129,32 @@ $('#respuesta').addEventListener('click', e => { if(e.target.closest('[data-desh
 /* voz */
 // Voz de respuesta. En Chrome para Android, cancel() seguido de speak() no dice nada, y si el micrófono
 // acaba de soltar el audio tampoco: se espera un momento y solo se cancela si de verdad está hablando.
+// Ajustes de voz de este aparato (cada móvil/PC tiene voces distintas): voz, tono, velocidad y trato
+const vozCfg = () => ({nombre:'', tono:0.85, velocidad:1.05, trato:'', ...(lsJSON('nexo.vozcfg') || {})});
+const vocesEs = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => v.lang?.toLowerCase().startsWith('es'));
 function vozEs(){
-  const vs = 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
-  return vs.find(v => v.lang === 'es-ES' && v.localService) || vs.find(v => v.lang === 'es-ES') || vs.find(v => v.lang?.startsWith('es')) || null;
+  const vs = vocesEs(), c = vozCfg();
+  return vs.find(v => v.name === c.nombre) || vs.find(v => v.lang === 'es-ES' && v.localService) || vs.find(v => v.lang === 'es-ES') || vs[0] || null;
 }
-if('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => vozEs();
-function habla(texto){
+// tono de asistente: «Hecho, señor. He apuntado…»
+function conTrato(t){
+  const c = vozCfg(); const tr = c.trato === 'nombre' ? (db.ajustes.nombre || '') : c.trato;
+  if(!tr) return t;
+  const min = s => s.charAt(0).toLowerCase() + s.slice(1);
+  if(/^Apuntado\b/.test(t)) return `Hecho, ${tr}. He apuntado${t.slice(8)}`;
+  if(/^Tarea apuntada:?/.test(t)) return `Anotado, ${tr}.${t.replace(/^Tarea apuntada:?/, '')}`;
+  if(/^(No|Todavía)\b/.test(t)) return `Lo siento, ${tr}. ${t}`;
+  return `${Nombre(tr)}, ${min(t)}`;
+}
+if('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { vozEs(); if($('#dAjustes').open) llenaVoces(); };
+function habla(texto, sinTrato){
   if(!('speechSynthesis' in window) || !texto) return;
-  const s = speechSynthesis;
+  const s = speechSynthesis, c = vozCfg();
   if(s.speaking || s.pending) s.cancel();
   setTimeout(() => {
-    const u = new SpeechSynthesisUtterance(texto.replace(/\s+/g, ' ').trim());
-    u.lang = 'es-ES'; const v = vozEs(); if(v) u.voice = v;
+    const u = new SpeechSynthesisUtterance((sinTrato ? texto : conTrato(texto.replace(/\s+/g, ' ').trim())));
+    u.lang = 'es-ES'; const v = vozEs(); if(v){ u.voice = v; u.lang = v.lang; }
+    u.pitch = +c.tono || 1; u.rate = +c.velocidad || 1;
     s.resume(); s.speak(u);
   }, 400);
 }
@@ -1261,6 +1285,7 @@ function abreAjustes(){
   $('#presuIn').value = db.ajustes.presupuesto || '';
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
+  llenaVoces();
   if(sync?.gist){
     $('#mdUrl').textContent = `https://api.github.com/gists/${sync.gist}/comments`;
     $('#mdAuth').textContent = 'Bearer ' + sync.token;
@@ -1271,6 +1296,23 @@ function abreAjustes(){
   $('#recibidos').innerHTML = rs.length ? rs.map(r => `<div><span class="${r.ok ? 'ok' : 'mal'}">${r.ok ? '✓' : '✗'}</span> ${esc(r.txt)}</div>`).join('') : '<div>Todavía ninguno.</div>';
   $('#dAjustes').showModal();
 }
+function llenaVoces(){
+  const c = vozCfg(), vs = vocesEs(), actual = vozEs();
+  $('#vozSel').innerHTML = vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v === actual ? 'selected' : ''}>${esc(v.name.replace(/^(Google|Microsoft)\s+/, ''))} · ${esc(v.lang)}${v.localService ? '' : ' · red'}</option>`).join('') : '<option value="">Voz del sistema</option>';
+  $('#vozTrato').value = c.trato; $('#vozTono').value = c.tono; $('#vozVel').value = c.velocidad;
+  $('#vozTonoV').textContent = (+c.tono).toFixed(2); $('#vozVelV').textContent = (+c.velocidad).toFixed(2);
+}
+function guardaVoz(){
+  lsSet('nexo.vozcfg', JSON.stringify({nombre:$('#vozSel').value, trato:$('#vozTrato').value, tono:+$('#vozTono').value, velocidad:+$('#vozVel').value}));
+  $('#vozTonoV').textContent = (+$('#vozTono').value).toFixed(2); $('#vozVelV').textContent = (+$('#vozVel').value).toFixed(2);
+}
+['#vozSel', '#vozTrato', '#vozTono', '#vozVel'].forEach(s => $(s).addEventListener('input', guardaVoz));
+$('#bVozProbar').onclick = () => {
+  guardaVoz(); despiertaVoz();
+  const h = new Date().getHours(), saludo = h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
+  const evs = eventosDia(hoyISO()).length;
+  habla(`${saludo}. Todos los sistemas en línea. Hoy tienes ${evs === 1 ? 'un evento' : evs + ' eventos'} en la agenda.`);
+};
 $('#bAjustes').onclick = abreAjustes;
 $('#bCerrarAj').onclick = () => $('#dAjustes').close();
 $('#dAjustes').addEventListener('close', () => {
