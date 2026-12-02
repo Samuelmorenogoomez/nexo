@@ -594,6 +594,8 @@ function importaBanco(){
     if(ya){ if(ya.auto === 'banco' && !ya.editado && ya.fecha !== m.f){ ya.fecha = m.f; ya.t = Date.now(); cambios++; } continue; }
     if(db.gastos.some(g => g.eb === m.id) || db.borrados[m.id]) continue;
     const ingreso = m.imp > 0, importe = Math.abs(m.imp);
+    // pago del recibo de la tarjeta de crédito: las compras ya llegan una a una por MacroDroid
+    if(!ingreso && /\b(credit card|tarjeta de credito|credito revolut|revolut credit|card repayment|repayment|liquidacion (de )?tarjeta|pago (de )?tarjeta de credito)\b/i.test(P.sinTildes(m.txt || ''))) continue;
     if(m.propio){
       // traspaso a tu nombre: si entra en otra cuenta conectada (BBVA ↔ Revolut) no es gasto;
       // si sale y no entra en ninguna, va a ING: es la hipoteca
@@ -642,7 +644,10 @@ async function leeBandeja(){
     const id = 'b' + c.id, cuando = new Date(c.created_at).getTime();
     if(r && !db.gastos.some(g => g.id === id) && !db.borrados[id]){
       const repetido = db.gastos.some(g => g.auto && g.importe === r.importe && g.concepto === r.concepto && Math.abs((g.cuando || 0) - cuando) < 180000);
-      if(!repetido){ db.gastos.push({id, importe:r.importe, concepto:r.concepto, categoria:r.tipo === 'ingreso' ? 'Ingreso' : r.categoria, ingreso:r.tipo === 'ingreso', fecha:iso(new Date(cuando)), auto:true, cuando, t:Date.now()}); n++; }
+      // el banco ya trajo ese mismo movimiento (misma cantidad, ±3 días): no se apunta otra vez
+      const esIngreso = r.tipo === 'ingreso', fAviso = iso(new Date(cuando));
+      const yaDelBanco = db.gastos.some(g => g.auto === 'banco' && !!g.ingreso === esIngreso && Math.abs(g.importe - r.importe) < 0.005 && Math.abs(deISO(g.fecha) - deISO(fAviso)) <= 3 * 864e5 && !db.gastos.some(o => o.eb === g.id));
+      if(!repetido && !yaDelBanco){ db.gastos.push({id, importe:r.importe, concepto:r.concepto, categoria:r.tipo === 'ingreso' ? 'Ingreso' : r.categoria, ingreso:r.tipo === 'ingreso', fecha:iso(new Date(cuando)), auto:true, cuando, t:Date.now()}); n++; }
     }
     try{ await gh(`/gists/${sync.gist}/comments/${c.id}`, {method:'DELETE'}); }catch{}
   }
