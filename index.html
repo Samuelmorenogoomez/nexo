@@ -93,20 +93,25 @@ a{color:var(--cyan)}
 /* qué se ve en cada vista (PC) */
 #pHero{grid-area:hero} #pDia{grid-area:dia} #pHoy{grid-area:hoy} #pAgenda{grid-area:agenda} #pTareas{grid-area:tareas}
 #pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad}
-body[data-tab=inicio] .grid{grid-template-areas:"hero hero dia" "hero hero tareas" "hoy tiempo tareas" "hoy actividad habitos"}
-body[data-tab=agenda] .grid{grid-template-areas:"agenda agenda hoy" "agenda agenda tiempo"}
-body[data-tab=tareas] .grid{grid-template-areas:"tareas tareas habitos" "tareas tareas dia"}
+body[data-tab=inicio] .grid{grid-template-areas:"hero hero dia" "hoy tiempo agenda" "hoy actividad agenda" "hoy actividad habitos"}
+body[data-tab=inicio] :is(#pHoy,#pAgenda,#pHabitos){align-self:stretch}
+body[data-tab=inicio] #pDia{align-self:stretch}
+.agendaLista:focus,.movs:focus,.agendaLista:focus-visible,.movs:focus-visible{outline:none}
+body:not([data-tab=habitos]) #pHabitos .dias7{display:none}
+body[data-tab=agenda] .grid{grid-template-areas:"agenda agenda hoy" "agenda agenda habitos"}
 body[data-tab=habitos] .grid{grid-template-areas:"habitos habitos dia" "habitos habitos actividad"}
 body[data-tab=gastos] .grid{grid-template-areas:"gastos gastos dia" "gastos gastos actividad"}
 body[data-tab=notas] .grid{grid-template-areas:"notas notas actividad" "notas notas tiempo"}
-body[data-tab=inicio] :is(#pHero,#pDia,#pHoy,#pTiempo,#pActividad,#pTareas,#pHabitos),
-body[data-tab=agenda] :is(#pAgenda,#pHoy,#pTiempo),
-body[data-tab=tareas] :is(#pTareas,#pHabitos,#pDia),
+body[data-tab=inicio] :is(#pHero,#pDia,#pHoy,#pTiempo,#pActividad,#pAgenda,#pHabitos),
+body[data-tab=agenda] :is(#pAgenda,#pHoy,#pHabitos),
 body[data-tab=habitos] :is(#pHabitos,#pDia,#pActividad),
 body[data-tab=gastos] :is(#pGastos,#pDia,#pActividad),
 body[data-tab=notas] :is(#pNotas,#pActividad,#pTiempo){display:block}
-body[data-tab=inicio] #pTareas .compraBloque{display:none}
-body[data-tab=inicio] #tareas{max-height:300px;overflow:auto}
+/* en Inicio la agenda es compacta: sin calendario, sin hoy (ya está en «Hoy») y sin compra */
+body[data-tab=inicio] #pAgenda :is(.mes,.cal,#avisoG,.compraBloque,.atras,.diaCab.es-hoy,.diaCab.es-hoy + .lista,.diaCab.es-hoy + .vacio,.mas){display:none}
+body[data-tab=inicio] #pAgenda .agendaLista{max-height:330px}
+body:not([data-tab=inicio]) .soloInicio{display:none}
+.atras .diaCab{color:var(--mal)}
 
 /* cabecera de tarjeta */
 .ph{display:flex;align-items:center;gap:10px;margin:0 0 14px;position:relative}
@@ -127,7 +132,8 @@ body[data-tab=inicio] #tareas{max-height:300px;overflow:auto}
 
 /* ---------- héroe ---------- */
 .hero>div{min-width:0}
-body[data-tab=inicio] :is(#pTiempo,#pActividad){align-self:stretch}
+body[data-tab=inicio] #pActividad{align-self:stretch}
+#pTiempo{height:290px}
 .hero{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:10px;min-height:440px;padding:34px 36px;overflow:hidden;background:radial-gradient(600px 380px at 75% 45%,rgba(42,107,255,.28),transparent 65%),linear-gradient(180deg,rgba(14,28,62,.55),rgba(6,14,34,.6))}
 body:not([data-tab=inicio]) .hero{display:none!important}
 .hola{margin:0;font:400 clamp(22px,2.2vw,30px) Sora,sans-serif;color:#c3d3f0}
@@ -393,7 +399,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none!important}
   .panel{grid-area:auto!important}
   #pHero{grid-column:1/-1!important}
-  body[data-tab=agenda] #pAgenda,body[data-tab=gastos] #pGastos,body[data-tab=notas] #pNotas,body[data-tab=tareas] #pTareas,body[data-tab=habitos] #pHabitos{grid-column:1/-1}
+  body[data-tab=agenda] #pAgenda,body[data-tab=gastos] #pGastos,body[data-tab=notas] #pNotas,body[data-tab=habitos] #pHabitos{grid-column:1/-1}
   .colsG{grid-template-columns:1fr}
   .holo{height:320px} .esfera{width:200px;height:200px} .orbita{transform:rotateX(74deg) scale(.8)}
 }
@@ -409,8 +415,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:0 12px calc(var(--mando-h) + 18px)}
   .panel{backdrop-filter:none;padding:16px}
   body[data-tab=inicio] #pHero{order:0} body[data-tab=inicio] #pTiempo{order:1} body[data-tab=inicio] #pDia{order:2} body[data-tab=inicio] #pHoy{order:3} body[data-tab=inicio] #pHabitos{order:4} body[data-tab=inicio] #pActividad{order:5}
-  body[data-tab=inicio] #pTareas{display:none}
-  body[data-tab=tareas] #pDia,body[data-tab=gastos] #pDia,body[data-tab=gastos] #pActividad,body[data-tab=notas] #pActividad,body[data-tab=notas] #pTiempo,body[data-tab=agenda] #pTiempo,body[data-tab=agenda] #pHoy,body[data-tab=habitos] #pActividad{display:none}
+  body[data-tab=inicio] #pAgenda{display:none}
+  body[data-tab=gastos] #pDia,body[data-tab=gastos] #pActividad,body[data-tab=notas] #pActividad,body[data-tab=notas] #pTiempo,body[data-tab=agenda] #pHoy,body[data-tab=agenda] #pHabitos,body[data-tab=habitos] #pActividad{display:none}
   .hero{grid-template-columns:1fr 120px;min-height:0;padding:20px 18px;gap:6px}
   .hola{font-size:17px}
   .hero h1{font-size:24px;margin-bottom:10px}
@@ -434,6 +440,10 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .agendaLista,.movs,#tareas{max-height:none!important}
   .fila .x,.nota .x{opacity:.55}
   .reloj .proxDias{display:none}
+  body[data-tab=habitos] #pHabitos{order:-1}
+  .cal button{aspect-ratio:1}
+  .cal button i{bottom:2px}
+  #pTiempo{height:auto}
   .hab{flex-wrap:wrap}
   .hab .dias7{order:5;width:100%;justify-content:flex-end;padding:2px 0 0 34px}
   .hab .txt small{white-space:nowrap}
@@ -503,7 +513,6 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <nav class="nav" id="nav">
     <button data-tab="inicio" class="act" title="Inicio"><svg><use href="#i-inicio"/></svg><span>Inicio</span></button>
     <button data-tab="agenda" title="Agenda"><svg><use href="#i-agenda"/></svg><span>Agenda</span><i class="cnt" id="cntAgenda"></i></button>
-    <button data-tab="tareas" title="Tareas"><svg><use href="#i-tareas"/></svg><span>Tareas</span><i class="cnt" id="cntTareas"></i></button>
     <button data-tab="habitos" title="Hábitos"><svg><use href="#i-habitos"/></svg><span>Hábitos</span></button>
     <button data-tab="gastos" title="Gastos"><svg><use href="#i-gastos"/></svg><span>Gastos</span></button>
     <button data-tab="notas" title="Notas"><svg><use href="#i-notas"/></svg><span>Notas</span></button>
@@ -603,22 +612,22 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </section>
 
     <section class="panel" id="pAgenda">
-      <div class="ph"><span class="ico"><svg><use href="#i-agenda"/></svg></span><h2>Agenda</h2><div class="mas"><button class="mini" id="bHoyCal">Hoy</button><button class="mini" id="bRefG" title="Actualizar Google Calendar">Actualizar</button></div></div>
+      <div class="ph"><span class="ico"><svg><use href="#i-agenda"/></svg></span><h2>Agenda</h2><span class="num" id="numTareas" title="Tareas pendientes"></span><div class="mas"><button class="mini" id="bHoyCal">Hoy</button><button class="mini" id="bRefG" title="Actualizar Google Calendar">Actualizar</button></div></div>
       <div id="avisoG"></div>
       <div class="mes"><button class="flecha" id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button class="flecha" id="calSig" aria-label="Mes siguiente">›</button></div>
       <div class="cal" id="cal"></div>
       <div class="agendaLista" id="agenda"></div>
-    </section>
-
-    <section class="panel" id="pTareas">
-      <div class="ph"><span class="ico"><svg><use href="#i-tareas"/></svg></span><h2>Tareas pendientes</h2><span class="num" id="numTareas"></span><div class="mas"><button class="mini" id="bLimpiaHechas">Quitar hechas</button></div></div>
-      <ul class="lista" id="tareas"></ul>
+      <div class="sinFecha">
+        <div class="sub">Sin fecha <button class="mini" id="bLimpiaHechas" style="margin-left:auto">Quitar hechas</button></div>
+        <ul class="lista" id="tareas"></ul>
+      </div>
       <div class="compraBloque">
         <div class="sub">Lista de la compra <button class="mini" id="bLimpiaCompra" style="margin-left:auto">Quitar compradas</button></div>
         <div class="compra" id="compra"></div>
       </div>
-      <div class="pie"><button class="ver" data-ir="tareas" id="verTareas">Ver todas ›</button></div>
+      <div class="pie soloInicio"><button class="ver" data-ir="agenda">Abrir agenda ›</button></div>
     </section>
+
 
     <section class="panel" id="pHabitos">
       <div class="ph"><span class="ico" style="color:var(--warn);background:rgba(255,181,71,.12)"><svg><use href="#i-habitos"/></svg></span><h2>Hábitos</h2><div class="mas"><button class="ver" data-ir="habitos" id="verHabitos">Ver semana ›</button></div></div>
@@ -652,7 +661,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 <nav class="tabs" id="tabs">
   <button data-tab="inicio" class="act"><svg><use href="#i-inicio"/></svg>Inicio</button>
   <button data-tab="agenda"><svg><use href="#i-agenda"/></svg>Agenda</button>
-  <button data-tab="tareas"><svg><use href="#i-tareas"/></svg>Tareas</button>
+  <button data-tab="habitos"><svg><use href="#i-habitos"/></svg>Hábitos</button>
   <button data-tab="gastos"><svg><use href="#i-gastos"/></svg>Gastos</button>
   <button data-tab="notas"><svg><use href="#i-notas"/></svg>Notas</button>
 </nav>
@@ -1317,14 +1326,14 @@ function pintaResumen(){
     if(deHoy.length) partes.push(`${deHoy.length} tarea${deHoy.length > 1 ? 's' : ''}`);
     $('#estadoAsist').innerHTML = '<b>Nexo</b> ' + (partes.length ? `· te queda${quedan.length + deHoy.length > 1 ? 'n' : ''} ${lista(partes)} para hoy` : 'listo para ayudarte');
   }
-  $('#cntAgenda').textContent = evs.length || ''; $('#cntTareas').textContent = pend.length || ''; $('#numTareas').textContent = pend.length || '';
+  $('#cntAgenda').textContent = (evs.length + deHoy.length) || ''; $('#numTareas').textContent = pend.length || '';
   // anillos del día
   const ym = h.slice(0, 7), gastado = movsMes(ym).filter(g => !g.ingreso).reduce((s, g) => s + g.importe, 0), pr = +db.ajustes.presupuesto || 0;
   const hechasHoy = db.tareas.filter(t => t.hecha && t.hechaEn && iso(new Date(t.hechaEn)) === h).length, totalT = hechasHoy + deHoy.length;
   const habHoy = db.habitos.filter(x => regHab(x.id, h)).length;
   pon1('#anillos',
     anillo(pr ? gastado / pr : 1, pr ? Math.round(gastado / pr * 100) + '%' : eur0(gastado), pr ? 'Presupuesto' : 'Gastado', pr ? `${esc(eur0(gastado))} de ${esc(eur0(pr))}` : 'este mes', 'gastos', gastado > pr && pr ? ['#ff9f43', '#ff5c7a'] : ['#ffcf70', '#ff9f43']) +
-    anillo(totalT ? hechasHoy / totalT : 1, totalT ? `${hechasHoy}/${totalT}` : '✓', 'Tareas', totalT ? 'hechas hoy' : 'nada para hoy', 'tareas', ['#5ee7ff', '#2a6bff']) +
+    anillo(totalT ? hechasHoy / totalT : 1, totalT ? `${hechasHoy}/${totalT}` : '✓', 'Tareas', totalT ? 'hechas hoy' : 'nada para hoy', 'agenda', ['#5ee7ff', '#2a6bff']) +
     anillo(db.habitos.length ? habHoy / db.habitos.length : 0, db.habitos.length ? `${habHoy}/${db.habitos.length}` : '—', 'Hábitos', db.habitos.length ? 'hechos hoy' : 'sin hábitos', 'habitos', ['#7ff5c4', '#3ee6a0']));
   // gasto diario de los últimos 14 días
   const dias = [...Array(14)].map((_, i) => sumaD(h, i - 13)), vals = dias.map(f => gastadoEntre(f, f)), max = Math.max(1, ...vals), tot = vals.reduce((a, b) => a + b, 0);
@@ -1371,9 +1380,9 @@ function filaEvento(e, conDia){
 function filaTarea(t){
   const h = hoyISO();
   let etq = '';
-  if(t.fecha && !t.hecha) etq = t.fecha < h ? `<span class="etq vence">${esc(nombreDia(t.fecha))}</span>` : t.fecha === h ? `<span class="etq hoy">hoy${t.hora ? ' ' + esc(t.hora) : ''}</span>` : `<span class="etq">${esc(nombreDia(t.fecha))}${t.hora ? ' ' + esc(t.hora) : ''}</span>`;
+  if(t.fecha && !t.hecha && t.fecha < h) etq = `<span class="etq vence">${esc(nombreDia(t.fecha))}</span>`;   // la fecha ya la da el día en el que aparece
   return `<li class="fila${t.hecha ? ' hecha' : ''}" data-tarea="${esc(t.id)}">
-    <button class="check${t.hecha ? ' si' : ''}" data-hecha aria-label="Hecha"></button>
+    <button class="check${t.hecha ? ' si' : ''}" data-hecha aria-label="Hecha"></button>${t.hora && t.fecha ? `<span class="hora">${esc(t.hora)}</span>` : ''}
     <span class="txt"><b>${esc(t.titulo)}</b></span>${etq}
     <button class="x" data-borra aria-label="Borrar">✕</button></li>`;
 }
@@ -1401,17 +1410,21 @@ function pintaAgenda(){
   for(let i = 0; i < 42; i++){
     const d = new Date(ini); d.setDate(ini.getDate() + i);
     if(i === 35 && d.getMonth() !== m) break;
-    const f = iso(d), n = eventosDia(f).length;
+    const f = iso(d), n = eventosDia(f).length + pendientes().filter(t => t.fecha === f).length;
     html += `<button data-dia="${f}" class="${d.getMonth() !== m ? 'fuera' : ''}${f === h ? ' hoy' : ''}${f === diaSel ? ' sel' : ''}">${d.getDate()}${n ? `<i>${'<u></u>'.repeat(Math.min(n, 3))}</i>` : ''}</button>`;
   }
   $('#cal').innerHTML = html;
   let lista = '';
+  const atrasadas = diaSel === h ? pendientes().filter(t => t.fecha && t.fecha < h).sort((a, b) => a.fecha.localeCompare(b.fecha)) : [];
+  if(atrasadas.length) lista += `<div class="atras"><div class="diaCab">Atrasado</div><ul class="lista">${atrasadas.map(filaTarea).join('')}</ul></div>`;
   for(let i = 0; i < 21; i++){
     const f = sumaD(diaSel, i), evs = eventosDia(f);
     const tars = pendientes().filter(t => t.fecha === f);
     if(!evs.length && !tars.length && i > 0) continue;
     lista += `<div class="diaCab${f === h ? ' es-hoy' : ''}">${esc(Nombre(nombreDia(f)))}${['hoy', 'mañana', 'ayer', 'pasado mañana'].includes(nombreDia(f)) ? ' · ' + esc(corto(f)) : ''}</div>`;
-    lista += evs.length || tars.length ? `<ul class="lista">${evs.map(e => filaEvento(e)).join('')}${tars.map(filaTarea).join('')}</ul>` : '<div class="vacio">Libre.</div>';
+    // eventos y tareas del día juntos, ordenados por hora (lo de todo el día primero)
+    const items = [...evs.map(e => ({k:e.todoDia || !e.hora ? '' : e.hora, html:filaEvento(e)})), ...tars.map(t => ({k:t.hora || '', html:filaTarea(t)}))].sort((a, b) => a.k.localeCompare(b.k));
+    lista += items.length ? `<ul class="lista">${items.map(x => x.html).join('')}</ul>` : '<div class="vacio">Libre.</div>';
   }
   $('#agenda').innerHTML = lista;
   let aviso = '';
@@ -1425,8 +1438,8 @@ function pintaTareas(){
   const h = hoyISO();
   const orden = t => t.hecha ? '3' + (9e15 - (t.t || 0)) : t.fecha ? (t.fecha < h ? '0' : '1') + t.fecha + (t.hora || '') : '2' + (9e15 - (t.t || 0));
   const ts = [...db.tareas].sort((a, b) => orden(a).localeCompare(orden(b)));
-  const hechas = ts.filter(t => t.hecha);
-  $('#tareas').innerHTML = ts.filter(t => !t.hecha).map(filaTarea).join('') + hechas.slice(0, 5).map(filaTarea).join('') || '<div class="vacio">Sin tareas. Escribe «tengo que…» o «recuérdame…».</div>';
+  const hechas = ts.filter(t => t.hecha), sinFecha = ts.filter(t => !t.hecha && !t.fecha);
+  $('#tareas').innerHTML = sinFecha.map(filaTarea).join('') + hechas.slice(0, 5).map(filaTarea).join('') || '<div class="vacio">Nada pendiente sin fecha. Escribe «tengo que…».</div>';
   $('#bLimpiaHechas').hidden = !hechas.length;
   const cs = [...db.compra].sort((a, b) => (a.hecha - b.hecha) || (a.t - b.t));
   $('#compra').innerHTML = cs.map(c => `<button class="${c.hecha ? 'si' : ''}" data-compra="${esc(c.id)}">${esc(c.texto)}</button>`).join('') || '<div class="vacio">Vacía. Escribe «comprar leche y pan».</div>';
@@ -1661,7 +1674,7 @@ function consulta(a, voz){
     const sel = a.q ? db.habitos.map(x => ({x, s:parecido(a.q, x.nombre)})).filter(p => p.s >= 0.5).sort((p, q) => q.s - p.s).map(p => p.x).slice(0, 1) : db.habitos;
     if(!sel.length){ responde(`No tienes un hábito parecido a «${esc(a.q)}».`, voz); return; }
     responde(sel.map(x => `<b>${esc(x.nombre)}</b>: racha de ${racha(x.id)} día${racha(x.id) === 1 ? '' : 's'}, ${enSemana(x.id)}/7 esta semana${regHab(x.id, hoyISO()) ? ' (hoy hecho)' : ' (hoy aún no)'}`).join('<br>'), voz);
-    ir('tareas');
+    ir('habitos');
   }else if(a.que === 'semana'){
     const s = semana();
     responde(`Esta semana llevas <b>${esc(eur(s.esta))}</b> gastados (la pasada, ${esc(eur(s.pasada))}).${s.sube ? ` Lo que más ha subido: ${esc(s.sube[0])} (+${esc(eur(s.sube[1]))}).` : ''} Has tachado ${s.hechas} tarea${s.hechas === 1 ? '' : 's'}${db.habitos.length ? ` y marcado ${s.marcas} ${s.marcas === 1 ? 'vez' : 'veces'} tus hábitos` : ''}.`, voz);
@@ -1957,8 +1970,9 @@ $$('[data-copia]').forEach(b => b.onclick = () => { navigator.clipboard?.writeTe
 $('#bExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 1)], {type:'application/json'})); a.download = `nexo-${hoyISO()}.json`; a.click(); };
 
 /* ================= pestañas y medidas (móvil) ================= */
-const TITULOS = {inicio:'', agenda:'Agenda', tareas:'Tareas', habitos:'Hábitos', gastos:'Gastos', notas:'Notas'};
+const TITULOS = {inicio:'', agenda:'Agenda', habitos:'Hábitos', gastos:'Gastos', notas:'Notas'};
 function cambiaTab(t){
+  if(t === 'tareas') t = 'agenda';
   if(!(t in TITULOS)) t = 'inicio';
   document.body.dataset.tab = t;
   $$('#tabs button, #nav button').forEach(b => b.classList.toggle('act', b.dataset.tab === t));
