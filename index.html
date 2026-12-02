@@ -1512,7 +1512,7 @@ $('#bCtImportar').onclick = () => {
     const n = guardaVarios(validos), sinTel = sel.length - validos.length;
     pintaContactos();
     if(n) estadoCt(`✓ Guardado${n > 1 ? 's' : ''} ${n} contacto${n > 1 ? 's' : ''}${sinTel ? ` · ${sinTel} sin teléfono` : ''}.`);
-    else estadoCt(sel.length ? `Elegiste ${sel.length}, pero el móvil no ha pasado sus teléfonos. Prueba con el archivo .vcf.` : 'No llegó ningún contacto. Si los marcaste, prueba con el archivo .vcf.', true);
+    else estadoCt(sel.length ? `Elegiste ${sel.length}, pero el móvil no ha pasado sus teléfonos. Prueba con el archivo .vcf.` : 'No llegó ningún contacto. Si marcaste muchos (o «todos»), prueba con unos pocos: algunos móviles no pasan selecciones grandes. Para importarlos todos de golpe, usa el archivo .vcf.', true);
   }).catch(e => estadoCt('No se pudo (' + esc(e?.name || 'error') + (e?.message ? ': ' + esc(e.message) : '') + '). Prueba con el archivo .vcf.', true));
 };
 // Importar un archivo .vcf (vale en cualquier móvil y en el PC)
