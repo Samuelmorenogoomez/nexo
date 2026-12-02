@@ -217,6 +217,65 @@
     return null;
   }
 
+  // ---- recordatorios repetidos ----
+  const DIA_NUM = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, domingo: 7 };
+  function leeRutina(original, b, ahora) {
+    const DIAS_RX = '(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)';
+    const RX_REP = new RegExp('\\b(un dia si y (?:un dia|otro) no|dia si,? dia no|cada (?:dos|2|tres|3|cuatro|4|cinco|5|seis|6|siete|7|\\d{1,2}) dias|todos los dias|todas las (?:mananas|tardes|noches)|cada dia|a diario|diariamente|entre semana|de lunes a viernes|(?:los |cada )?fines? de semana|(?:todos )?los ' + DIAS_RX + '(?:(?:,| y| e) ?(?:los )?' + DIAS_RX + ')*|cada ' + DIAS_RX + '(?:(?:,| y) (?:cada )?' + DIAS_RX + ')*)\\b');
+    const mr = RX_REP.exec(b);
+    if (!mr) return null;
+    const rep = mr[1];
+    const tapa = [[mr.index, mr.index + mr[0].length]];
+    let dias = [1, 2, 3, 4, 5, 6, 7], cada = null;
+    const NUMS = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7 };
+    if (/dia si/.test(rep)) cada = 2;
+    else if (/^cada \S+ dias$/.test(rep)) { const n = rep.split(' ')[1]; cada = NUMS[n] || +n || 2; }
+    else if (/entre semana|de lunes a viernes/.test(rep)) dias = [1, 2, 3, 4, 5];
+    else if (/fines? de semana/.test(rep)) dias = [6, 7];
+    else if (new RegExp(DIAS_RX).test(rep)) dias = [...new Set((rep.match(/lunes|martes|miercoles|jueves|viernes|sabado|domingo/g) || []).map(d => DIA_NUM[d]))].sort();
+    const periodoDef = /mananas/.test(rep) ? 'manana' : /tardes/.test(rep) ? 'tarde' : /noches/.test(rep) ? 'noche' : null;
+
+    // horas: «a las 10 de la mañana a las 15 de la tarde y a las 22:00», «a las 9, 14 y 21», «10:00 y 22:00»
+    const HORA = '(\\d{1,2})(?:([:.h])(\\d{2}))?(?: ?h(?:oras)?)?(?: y (media|cuarto))?(?:\\s+(?:de la|por la) (manana|tarde|noche)|\\s+(de madrugada))?\\b';
+    const rxIni = new RegExp('\\ba las?\\s+' + HORA + '|\\b(\\d{1,2}):(\\d{2})\\b', 'g');
+    const rxSig = new RegExp('^\\s*(?:,|y|e)\\s*(?:a las?\\s+)?' + HORA);
+    const horas = [];
+    const pasa = (x, off) => {
+      let h = +x[off], mi = +(x[off + 2] || 0), conDosPuntos = x[off + 1] === ':';
+      if (x[off + 3]) mi = x[off + 3] === 'media' ? 30 : 15;
+      const per = x[off + 4] || (x[off + 5] ? 'madrugada' : periodoDef);
+      if (per === 'tarde' || per === 'noche') { if (h < 12) h += 12; }
+      else if (per === 'manana' || per === 'madrugada') { if (h === 12) h = 0; }
+      else if (!conDosPuntos && h >= 1 && h <= 7) h += 12;   // «a las 3» suele ser por la tarde; «7:30» se deja tal cual
+      if (h <= 23 && mi <= 59) horas.push(String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'));
+    };
+    let x;
+    while ((x = rxIni.exec(b))) {
+      if (x[7] !== undefined) { horas.push(x[7].padStart(2, '0') + ':' + x[8]); tapa.push([x.index, x.index + x[0].length]); continue; }
+      pasa(x, 1); tapa.push([x.index, x.index + x[0].length]);
+      let fin = x.index + x[0].length, y;
+      while ((y = rxSig.exec(b.slice(fin)))) { pasa(y, 1); tapa.push([fin, fin + y[0].length]); fin += y[0].length; }
+      rxIni.lastIndex = fin;
+    }
+    // desde cuándo («desde mañana», «empezando el lunes»)
+    let desde = null;
+    const md = /\b(?:desde|empezando|a partir de)\s+(?:el |la |este |esta )?(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|\d{1,2}(?: de [a-z]+)?)\b/.exec(b);
+    if (md) { const f = leeFecha(crearLector(md[1]), ahora); if (f) desde = iso(f); tapa.push([md.index, md.index + md[0].length]); }
+
+    // título: el resto, sin «quiero un aviso … que sea»
+    let resto = '';
+    for (let i = 0; i < original.length; i++) resto += tapa.some(([p, q]) => i >= p && i < q) ? ' ' : original[i];
+    let titulo = resto
+      .replace(/^\s*(?:(?:quiero|necesito|pon(?:me)?|crea(?:me)?|hazme|programa(?:me)?)\s+)?(?:(?:un|una|el|la)\s+)?(?:aviso|avisos|recordatorio|recordatorios|alarma|alarmas)\b/i, ' ')
+      .replace(/^\s*(?:recu[eé]rdame|av[ií]same|acu[eé]rdate de)\b/i, ' ')
+      .replace(/\b(?:que sea|que diga|que ponga|para)\b\s*:?/i, ' ');
+    titulo = capital(limpia(titulo.replace(/\s+/g, ' ')));
+    if (!titulo) return null;
+    // «todos los días leer» (sin hora ni salto de días) es más bien un hábito
+    if (!horas.length && !cada) return dias.length === 7 ? { tipo: 'habito_nuevo', nombre: titulo } : null;
+    return { tipo: 'rutina', titulo, horas: [...new Set(horas)].sort(), dias, cada, desde: desde || iso(ahora) };
+  }
+
   // ---- intención ----
   function interpreta(texto, ahora = new Date()) {
     const original = String(texto || '').trim();
@@ -225,6 +284,10 @@
 
     if (/^(deshacer|deshaz|borra(?:r)? (?:lo )?ultimo|anula(?:r)?(?: lo ultimo)?|me he equivocado)\b/.test(b)) return { tipo: 'deshacer' };
     if (/^(ayuda|que (?:puedes|sabes) hacer|comandos|como funciona)\b/.test(b)) return { tipo: 'ayuda' };
+
+    // recordatorios repetidos: «todos los días a las 10, a las 15 y a las 22 dar de comer a Venon»
+    const rut = leeRutina(original, b, ahora);
+    if (rut) return rut;
 
     // tiempo, hábitos y resumen semanal
     if (/^(que tiempo|el tiempo|tiempo|va a llover|llovera|llueve|hace frio|hace calor|necesito paraguas|cojo paraguas|me llevo paraguas|que temperatura)\b/.test(b) || /\b(va a llover|llovera|paraguas)\b.*\?$/.test(b)) {

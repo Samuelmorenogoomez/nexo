@@ -67,6 +67,9 @@ function gastado(a, b) {
 const regs = new Set((db.registros || []).map(r => r.hab + '|' + r.fecha));
 const racha = hab => { let f = hoy, n = 0; if (!regs.has(hab + '|' + f)) f = sumaD(f, -1); while (regs.has(hab + '|' + f)) { n++; f = sumaD(f, -1); } return n; };
 
+const diaSem = f => { const d = new Date(f + 'T12:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
+const tocaRut = (r, f) => f >= (r.desde || '0') && (r.dias || []).includes(diaSem(f)) && (!r.cada || Math.round((new Date(f + 'T12:00:00Z') - new Date(r.desde + 'T12:00:00Z')) / 864e5) % r.cada === 0);
+
 if (PRUEBA) await avisa('Nexo', 'Los avisos funcionan. Así te llegará el resumen de la mañana y lo demás.', 'prueba');
 
 // 1. resumen de la mañana
@@ -81,6 +84,8 @@ if (cfg.resumen && ahora >= min(cfg.hora) && ahora < min(cfg.hora) + 180 && !ya(
   const lineas = [];
   lineas.push(evs.length ? 'Agenda: ' + evs.slice(0, 4).map(e => (e.h ? e.h + ' ' : '') + e.t).join(' · ') + (evs.length > 4 ? ` y ${evs.length - 4} más` : '') : 'Agenda libre hoy.');
   if (deHoy.length || atrasadas.length) lineas.push(`Tareas: ${deHoy.length} para hoy${atrasadas.length ? `, ${atrasadas.length} atrasada${atrasadas.length > 1 ? 's' : ''}` : ''}.`);
+  const rutHoy = (db.rutinas || []).filter(r => tocaRut(r, hoy));
+  if (rutHoy.length) lineas.push('Hoy toca: ' + rutHoy.map(r => r.titulo + ((r.horas || []).length ? ' (' + r.horas.join(', ') + ')' : '')).join(', ') + '.');
   const pagos = (db.gastos || []).filter(g => g.previsto && !g.ingreso && g.fecha === hoy);
   if (pagos.length) lineas.push('Pagos previstos hoy: ' + pagos.map(g => `${g.concepto} (${eur(g.importe)})`).join(', ') + '.');
   const ayer = gastado(sumaD(hoy, -1), sumaD(hoy, -1));
@@ -105,6 +110,15 @@ if (cfg.tareas) {
   for (const e of (db.eventos || []).filter(e => e.fecha === hoy && e.hora)) {
     const k = `ev|${e.id}|${e.fecha}|${e.hora}`;
     if (!ya(k) && ahora >= min(e.hora) - 20 && ahora < min(e.hora) + 10) { marca(k); await avisa(e.titulo, `A las ${e.hora}`, 'evento-' + e.id); }
+  }
+}
+
+// 2b. recordatorios repetidos («todos los días a las 10, 15 y 22», «un día sí y otro no»)
+if (cfg.tareas) {
+  const hechas = new Set((db.rutHechas || []).map(x => x.id));
+  for (const r of (db.rutinas || []).filter(r => tocaRut(r, hoy))) for (const hora of r.horas || []) {
+    const k = `rut|${r.id}|${hoy}|${hora}`;
+    if (!ya(k) && !hechas.has(`${r.id}@${hora}|${hoy}`) && ahora >= min(hora) && ahora < min(hora) + 45) { marca(k); await avisa(r.titulo, `Recordatorio de las ${hora}`, 'rut-' + r.id); }
   }
 }
 

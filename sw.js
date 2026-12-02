@@ -1,6 +1,6 @@
 // Nexo: guarda la app para que abra sin conexión. Los datos (GitHub, Google) no pasan por aquí.
-const CACHE = 'nexo-v14';
-const APP = ['./', 'index.html', 'parser.js?v=14', 'finanzas.js?v=14', 'manifest.webmanifest', 'icono-48.png', 'icono-192.png', 'icono-512.png', 'aviso-96.png'];
+const CACHE = 'nexo-v15';
+const APP = ['./', 'index.html', 'parser.js?v=15', 'finanzas.js?v=15', 'manifest.webmanifest', 'icono-48.png', 'icono-192.png', 'icono-512.png', 'aviso-96.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
