@@ -68,7 +68,7 @@ for (const sid of EB_SESIONES.split(/[\s,]+/).filter(Boolean)) {
           const imp = +t.transaction_amount?.amount;
           if (!isFinite(imp) || !imp) continue;
           const credito = t.credit_debit_indicator === 'CRDT';
-          const fecha = t.booking_date || t.value_date || t.transaction_date;
+          const fecha = t.value_date || t.booking_date || t.transaction_date;
           const otro = credito ? t.debtor?.name : t.creditor?.name;
           const txt = [otro, ...(t.remittance_information || [])].filter(Boolean).join(' · ').slice(0, 140);
           const mid = 'eb' + corta(uid + '|' + (t.entry_reference || t.transaction_id || `${fecha}|${imp}|${credito}|${txt}`));

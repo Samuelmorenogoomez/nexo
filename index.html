@@ -569,11 +569,22 @@ async function syncNow(manual){
 
 /* cuentas del banco (solo lectura): GitHub Actions deja banco.json en el gist 4 veces al día */
 let banco = lsJSON('nexo.banco');
+// La nómina que entra entre el día 1 y el 5 es la del mes anterior: se cuenta el último día de ese mes
+function fechaMov(m){
+  if(m.imp > 0 && /\bnomina\b/i.test(P.sinTildes(m.txt || '')) && +m.f.slice(8, 10) <= 5){
+    const d = deISO(m.f); return iso(new Date(d.getFullYear(), d.getMonth(), 0));
+  }
+  return m.f;
+}
 function importaBanco(){
   if(!banco?.movs) return 0;
-  let n = 0;
-  for(const m of banco.movs){
-    if(db.gastos.some(g => g.id === m.id || g.eb === m.id) || db.borrados[m.id]) continue;
+  let n = 0, cambios = 0;
+  for(const m0 of banco.movs){
+    const m = {...m0, f:fechaMov(m0)};
+    const ya = db.gastos.find(g => g.id === m.id);
+    // ya apuntado: si el banco cambió la fecha (o cambió la regla) se corrige, salvo que lo hayas editado tú
+    if(ya){ if(ya.auto === 'banco' && !ya.editado && ya.fecha !== m.f){ ya.fecha = m.f; ya.t = Date.now(); cambios++; } continue; }
+    if(db.gastos.some(g => g.eb === m.id) || db.borrados[m.id]) continue;
     const ingreso = m.imp > 0, importe = Math.abs(m.imp);
     if(m.propio){
       // traspaso a tu nombre: si entra en otra cuenta conectada (BBVA ↔ Revolut) no es gasto;
@@ -590,7 +601,7 @@ function importaBanco(){
     db.gastos.push({id:m.id, importe, concepto, categoria:ingreso ? 'Ingreso' : P.categoria(P.sinTildes(concepto.toLowerCase() + ' ' + m.txt.toLowerCase())), ingreso, fecha:m.f, auto:'banco', t:Date.now()});
     n++;
   }
-  if(n) guarda(true);
+  if(n || cambios) guarda(true);
   return n;
 }
 function pintaCuentas(){
@@ -1183,7 +1194,7 @@ function editar(tipo, o){
       }
       if(tipo === 'gasto'){
         if(acc === 'borrar'){ quita('gastos', o.id); pila.push({desc:'borrar gasto', fn:() => pon('gastos', o)}); }
-        if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
+        if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, editado:true, concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
       }
       if(tipo === 'nota'){
         if(acc === 'borrar'){ quita('notas', o.id); pila.push({desc:'borrar nota', fn:() => pon('notas', o)}); }
