@@ -298,6 +298,17 @@
     if (/^(deshacer|deshaz|borra(?:r)? (?:lo )?ultimo|anula(?:r)?(?: lo ultimo)?|me he equivocado)\b/.test(b)) return { tipo: 'deshacer' };
     if (/^(ayuda|que (?:puedes|sabes) hacer|comandos|como funciona)\b/.test(b)) return { tipo: 'ayuda' };
 
+    // borrar en bloque: «quita todas las tareas de Venon», «cancela la cita del dentista», «vacía la compra»
+    const mb = /^(?:quiero |puedes |por favor )?(?:quita(?:r|me)?|borra(?:r|me)?|elimina(?:r|me)?|cancela(?:r|me)?|vacia(?:r)?|limpia(?:r)?|anula(?:r)?)\s+(?:todas?\s+|todos?\s+)?(?:las\s+|los\s+|la\s+|el\s+|mis\s+|lo\s+)?(tareas?|pendientes?|eventos?|citas?|recordatorios?|avisos?|alarmas?|repetidos?|notas?|gastos?|(?:lista de (?:la )?)?compras?|todo)?\b\s*(hechas|completadas|terminadas|tachadas)?\s*(?:(?:de|del|de la|con|que sean?|sobre|que pongan?|que digan?|llamad[oa]s?|lo de)\s+)?(.*)$/.exec(b);
+    if (mb && (mb[1] || mb[3])) {
+      const t = mb[1] || 'todo';
+      const que = /^tarea|^pendiente/.test(t) ? 'tareas' : /^evento|^cita/.test(t) ? 'eventos' : /^recordatorio|^aviso|^alarma|^repetido/.test(t) ? 'rutinas' : /^nota/.test(t) ? 'notas' : /^gasto/.test(t) ? 'gastos' : /compra/.test(t) ? 'compra' : 'todo';
+      const Lq = crearLector(original.slice(original.length - mb[3].length));
+      const f = mb[3] ? leeFecha(Lq, ahora) : null;
+      const q = limpia(Lq.resto()).replace(/^(?:la|el|los|las)\s+/i, '');
+      return { tipo: 'borrar', que, q, fecha: f ? iso(f) : null, hechas: !!mb[2] };
+    }
+
     // recordatorios repetidos: «todos los días a las 10, a las 15 y a las 22 dar de comer a Venon»
     const rut = leeRutina(original, b, ahora);
     if (rut) return rut;

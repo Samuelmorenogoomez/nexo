@@ -870,8 +870,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
 <div id="toast"></div>
 
-<script src="parser.js?v=16"></script>
-<script src="finanzas.js?v=16"></script>
+<script src="parser.js?v=17"></script>
+<script src="finanzas.js?v=17"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1765,6 +1765,7 @@ function describe(a){
     case 'hecho': return chip('Hecho', 'ingreso') + ` ${esc(a.texto)}${a.fecha !== hoyISO() ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
     case 'habito_nuevo': return chip('Hábito', 'ingreso') + ' ' + esc(a.nombre);
     case 'rutina': return chip('Repetir', 'evento') + ` ${esc(a.titulo)} · ${esc(descRep({...a, dias:a.dias, horas:a.horas}))}`;
+    case 'borrar': return chip('Borrar', 'deshacer') + ` ${esc({tareas:'tareas', eventos:'eventos', rutinas:'recordatorios', notas:'notas', compra:'lista de la compra', gastos:'gastos', todo:'todo'}[a.que])}${a.hechas ? ' hechas' : ''}${a.q ? ' · «' + esc(a.q) + '»' : ''}${a.fecha ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
     case 'tarea': return chip('Tarea', 'tarea') + ` ${esc(a.titulo)}${a.fecha ? ' · ' + esc(nombreDia(a.fecha)) : ''}${a.hora ? ' ' + esc(a.hora) : ''}`;
     case 'gasto': return chip('Gasto', 'gasto') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)} · ${esc(a.categoria)}${a.fecha !== hoyISO() ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
@@ -1896,6 +1897,33 @@ async function ejecuta(a, voz, permiso){
         `Hecho. Te recordaré ${a.titulo}, ${descRep(r)}.`);
       break;
     }
+    case 'borrar': {
+      // qué casa con lo que dices: todas sus palabras están en el texto (sin tildes ni terminaciones)
+      const casa = txt => !a.q || parecido(a.q, txt) >= 1 || P.sinTildes(String(txt).toLowerCase()).includes(P.sinTildes(a.q.toLowerCase()));
+      const enFecha = f => !a.fecha || f === a.fecha;
+      if(!a.q && !a.hechas && !['compra'].includes(a.que)){ responde('Dime cuáles, por ejemplo: «borra las tareas de Venon» o «quita los eventos del dentista».', voz); break; }
+      const tipos = a.que === 'todo' ? ['tareas', 'eventos', 'rutinas'] : [a.que];
+      const sel = {
+        tareas: tipos.includes('tareas') ? db.tareas.filter(t => (a.hechas ? t.hecha : true) && casa(t.titulo) && enFecha(t.fecha)) : [],
+        eventos: tipos.includes('eventos') ? db.eventos.filter(e => casa(e.titulo) && enFecha(e.fecha)) : [],
+        rutinas: tipos.includes('rutinas') ? db.rutinas.filter(r => casa(r.titulo)) : [],
+        notas: tipos.includes('notas') ? db.notas.filter(n => casa(n.texto)) : [],
+        compra: tipos.includes('compra') ? db.compra.filter(c => casa(c.texto)) : [],
+        gastos: tipos.includes('gastos') ? db.gastos.filter(g => casa(g.concepto) && enFecha(g.fecha)) : [],
+      };
+      const google = tipos.includes('eventos') && gConfig() && gValido() ? gCache.eventos.filter(e => casa(e.titulo) && enFecha(e.fecha)) : [];
+      const total = Object.values(sel).reduce((t, x) => t + x.length, 0) + google.length;
+      const NOMBRE = {tareas:'tarea', eventos:'evento', rutinas:'recordatorio', notas:'nota', compra:'de la compra', gastos:'gasto'};
+      if(!total){ responde(`No encuentro nada que borrar${a.q ? ' con «' + esc(a.q) + '»' : ''}${a.fecha ? ' para ' + esc(nombreDia(a.fecha)) : ''}.`, voz); break; }
+      const copia = JSON.parse(JSON.stringify(sel));
+      for(const [col, items] of Object.entries(sel)) for(const it of items) quita(col, it.id);
+      for(const e of google){ try{ await gBorra(e); }catch{} }
+      pila.push({desc:`borrar ${total} cosa${total > 1 ? 's' : ''}`, fn:() => { for(const [col, items] of Object.entries(copia)) for(const it of items) pon(col, it); }});
+      pinta();
+      const nombres = Object.entries(sel).flatMap(([col, items]) => items.map(it => `${it.titulo || it.texto || it.concepto} (${NOMBRE[col]})`)).concat(google.map(e => e.titulo + ' (evento de Google)'));
+      responde(conDeshacer(`Borrado${total > 1 ? 's' : ''} ${total}: ${esc(nombres.slice(0, 8).join(', '))}${nombres.length > 8 ? '…' : ''}.`), voz, `He borrado ${total === 1 ? 'una cosa' : total + ' cosas'}.`);
+      break;
+    }
     case 'ayuda': responde(AYUDA, false); break;
     case 'consulta': consulta(a, voz); break;
   }
@@ -1911,6 +1939,7 @@ const AYUDA = `Escribe o dicta con naturalidad. Ejemplos:<ul>
 <li><b>¿qué tengo mañana?</b> · <b>¿cuánto he gastado este mes?</b> · <b>¿cuándo es el cumpleaños de Laura?</b></li>
 <li><b>nuevo hábito entrenar</b> · <b>he entrenado</b> · <b>¿cómo voy con entrenar?</b>: hábitos y rachas</li>
 <li><b>¿va a llover mañana?</b> · <b>resumen de la semana</b> · <b>¿cuánto dinero tengo?</b></li>
+<li><b>borra todas las tareas de Venon</b> · <b>cancela la cita del dentista</b> · <b>vacía la lista de la compra</b>: borrar varias cosas de golpe</li>
 <li><b>deshacer</b>: quita lo último. En el PC, empieza a escribir en cualquier sitio y ↑ recupera lo anterior.</li></ul>`;
 
 function consulta(a, voz){
