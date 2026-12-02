@@ -1,0 +1,37 @@
+name: Avisos al móvil
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # cada 15 minutos (GitHub a veces se retrasa unos minutos)
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Mandar también un aviso de prueba'
+        type: boolean
+        default: true
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar la librería de avisos
+        run: npm install --no-save --no-audit --no-fund web-push@3.6.7
+
+      - name: Mirar qué toca avisar
+        env:
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PRUEBA: ${{ inputs.prueba }}
+        run: node avisos/avisos.mjs

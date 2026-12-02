@@ -1,0 +1,161 @@
+// Avisos de Nexo al móvil (web push). Lo ejecuta GitHub Actions cada 15 minutos y decide qué toca:
+// resumen de la mañana, tareas con hora, gastos grandes del banco, presupuesto, permiso del banco,
+// resumen del domingo y hábitos sin marcar. Los registros de Actions son PÚBLICOS: aquí solo se
+// imprimen recuentos, nunca títulos, importes ni nombres.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const P = require('../parser.js');
+
+const { GIST_ID, GIST_TOKEN, VAPID_PRIVATE } = process.env;
+const PRUEBA = process.env.PRUEBA === 'true';
+const APP = 'https://samuelmorenogoomez.github.io/nexo/';
+const VAPID_PUBLIC = 'BOtxrIj-GI9PSVZ5vFKF_1iCIj28S3SEzqMmCNw3nCHgUpXVGGBJ5UIZV2z3sr4OKLXPPD92NS11YeztqASrXn8';
+for (const [k, v] of Object.entries({ GIST_ID, GIST_TOKEN, VAPID_PRIVATE })) if (!v) { console.log('Falta el secreto ' + k); process.exit(1); }
+
+const webpush = (await import('web-push')).default;
+webpush.setVapidDetails(APP, VAPID_PUBLIC, VAPID_PRIVATE);
+
+// ---- gist ----
+async function gh(ruta, opciones = {}) {
+  const r = await fetch('https://api.github.com' + ruta, { ...opciones, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + GIST_TOKEN, ...(opciones.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  return r.json();
+}
+const gist = await gh('/gists/' + GIST_ID);
+async function archivo(nombre) {
+  const f = gist.files?.[nombre];
+  if (!f) return null;
+  try { return JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content); } catch { return null; }
+}
+const db = (await archivo('nexo.json')) || {};
+const banco = (await archivo('banco.json')) || { cuentas: [], movs: [] };
+const agenda = (await archivo('agenda.json')) || { ev: [] };
+const est = (await archivo('avisos-estado.json')) || { enviados: {} };
+const antesEstado = JSON.stringify(est);
+
+// ---- hora de España ----
+const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+const hoy = `${partes.year}-${partes.month}-${partes.day}`;
+const min = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+const ahora = min(`${partes.hour}:${partes.minute}`);
+const sumaD = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const lunes = sumaD(hoy, -(({ Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 })[partes.weekday]));
+const eur = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
+
+// ---- envío ----
+const subs = Object.values(db.push || {}).filter(x => x?.sub && !x.off).map(x => x.sub);
+const cuenta = { enviados: 0, fallos: 0 };
+for (const [k, f] of Object.entries(est.enviados)) if (f < sumaD(hoy, -20)) delete est.enviados[k];
+const ya = k => !!est.enviados[k];
+const marca = k => { est.enviados[k] = hoy; };
+async function avisa(title, body, tag) {
+  for (const s of subs) {
+    try { await webpush.sendNotification(s, JSON.stringify({ title, body, tag, url: APP }), { TTL: 6 * 3600 }); cuenta.enviados++; }
+    catch { cuenta.fallos++; }
+  }
+}
+const cfg = { resumen: true, tareas: true, gastos: true, semana: true, habitos: true, banco: true, hora: '08:00', umbral: 100, ...(db.ajustes?.avisos || {}) };
+
+// gasto real entre dos fechas: lo apuntado en Nexo más lo del banco que aún no se ha importado
+function gastado(a, b) {
+  const gastos = db.gastos || [], ids = new Set(gastos.map(g => g.id)), ebs = new Set(gastos.map(g => g.eb).filter(Boolean)), borr = db.borrados || {};
+  const nexo = gastos.filter(g => !g.ingreso && g.fecha >= a && g.fecha <= b).reduce((s, g) => s + g.importe, 0);
+  const sinImportar = (banco.movs || []).filter(m => m.imp < 0 && !m.propio && m.f >= a && m.f <= b && !ids.has(m.id) && !ebs.has(m.id) && !borr[m.id]).reduce((s, m) => s + -m.imp, 0);
+  return nexo + sinImportar;
+}
+const regs = new Set((db.registros || []).map(r => r.hab + '|' + r.fecha));
+const racha = hab => { let f = hoy, n = 0; if (!regs.has(hab + '|' + f)) f = sumaD(f, -1); while (regs.has(hab + '|' + f)) { n++; f = sumaD(f, -1); } return n; };
+
+if (PRUEBA) await avisa('Nexo', 'Los avisos funcionan. Así te llegará el resumen de la mañana y lo demás.', 'prueba');
+
+// 1. resumen de la mañana
+if (cfg.resumen && ahora >= min(cfg.hora) && ahora < min(cfg.hora) + 180 && !ya('res|' + hoy)) {
+  marca('res|' + hoy);
+  const evs = [
+    ...(agenda.ev || []).filter(e => e.f <= hoy && (e.ff || e.f) >= hoy),
+    ...(db.eventos || []).filter(e => e.fecha === hoy).map(e => ({ h: e.hora, t: e.titulo })),
+  ].sort((a, b) => (a.h || '').localeCompare(b.h || ''));
+  const pend = (db.tareas || []).filter(t => !t.hecha);
+  const deHoy = pend.filter(t => t.fecha === hoy), atrasadas = pend.filter(t => t.fecha && t.fecha < hoy);
+  const lineas = [];
+  lineas.push(evs.length ? 'Agenda: ' + evs.slice(0, 4).map(e => (e.h ? e.h + ' ' : '') + e.t).join(' · ') + (evs.length > 4 ? ` y ${evs.length - 4} más` : '') : 'Agenda libre hoy.');
+  if (deHoy.length || atrasadas.length) lineas.push(`Tareas: ${deHoy.length} para hoy${atrasadas.length ? `, ${atrasadas.length} atrasada${atrasadas.length > 1 ? 's' : ''}` : ''}.`);
+  const ayer = gastado(sumaD(hoy, -1), sumaD(hoy, -1));
+  if (ayer > 0) lineas.push(`Ayer gastaste ${eur(ayer)}.`);
+  const u = db.ajustes?.ubic;
+  if (u) {
+    try {
+      const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lon}&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
+      const lluvia = d.hourly.time.map((t, i) => ({ h: +t.slice(11, 13), p: d.hourly.precipitation_probability[i] })).filter(x => x.h >= 7 && x.h <= 22 && x.p >= 50);
+      lineas.push(`Tiempo: ${Math.round(d.daily.temperature_2m_max[0])}° / ${Math.round(d.daily.temperature_2m_min[0])}°` + (lluvia.length ? `, lluvia desde las ${String(lluvia[0].h).padStart(2, '0')}:00. Coge paraguas.` : ', sin lluvia.'));
+    } catch {}
+  }
+  await avisa(`Buenos días${db.ajustes?.nombre ? ', ' + db.ajustes.nombre : ''}`, lineas.join('\n'), 'resumen');
+}
+
+// 2. tareas con hora y eventos que solo están en Nexo
+if (cfg.tareas) {
+  for (const t of (db.tareas || []).filter(t => !t.hecha && t.fecha === hoy && t.hora)) {
+    const k = `tar|${t.id}|${t.fecha}|${t.hora}`;
+    if (!ya(k) && ahora >= min(t.hora) && ahora < min(t.hora) + 45) { marca(k); await avisa(t.titulo, `Tarea para ahora (${t.hora})`, 'tarea-' + t.id); }
+  }
+  for (const e of (db.eventos || []).filter(e => e.fecha === hoy && e.hora)) {
+    const k = `ev|${e.id}|${e.fecha}|${e.hora}`;
+    if (!ya(k) && ahora >= min(e.hora) - 20 && ahora < min(e.hora) + 10) { marca(k); await avisa(e.titulo, `A las ${e.hora}`, 'evento-' + e.id); }
+  }
+}
+
+// 3. gastos grandes y presupuesto
+if (cfg.gastos) {
+  const primeraVez = !est.iniciado;
+  for (const m of (banco.movs || []).filter(m => m.imp <= -cfg.umbral && !m.propio && m.f >= sumaD(hoy, -3))) {
+    const k = 'gg|' + m.id;
+    if (ya(k)) continue;
+    marca(k);
+    if (!primeraVez) await avisa(`Gasto de ${eur(-m.imp)}`, P.limpiaBanco(m.txt), 'gasto-' + m.id);
+  }
+  const pr = +db.ajustes?.presupuesto || 0;
+  if (pr) {
+    const mes = hoy.slice(0, 7), g = gastado(mes + '-01', hoy);
+    if (g >= pr && !ya('p100|' + mes)) { marca('p100|' + mes); marca('p80|' + mes); await avisa('Presupuesto superado', `Llevas ${eur(g)} este mes de ${eur(pr)}.`, 'presupuesto'); }
+    else if (g >= pr * 0.8 && !ya('p80|' + mes)) { marca('p80|' + mes); await avisa('Presupuesto al 80 %', `Llevas ${eur(g)} de ${eur(pr)}. Te quedan ${eur(pr - g)} hasta fin de mes.`, 'presupuesto'); }
+  }
+}
+est.iniciado = true;
+
+// 4. permiso del banco a punto de caducar
+if (cfg.banco) {
+  for (const c of banco.cuentas || []) {
+    if (!c.valido_hasta) continue;
+    const dias = Math.floor((new Date(c.valido_hasta) - Date.now()) / 864e5);
+    for (const [lim, k] of [[3, 'eb3'], [14, 'eb14']]) {
+      if (dias <= lim && !ya(`${k}|${c.banco}|${c.valido_hasta}`)) {
+        marca(`eb14|${c.banco}|${c.valido_hasta}`); if (lim === 3) marca(`eb3|${c.banco}|${c.valido_hasta}`);
+        await avisa(`Renueva el permiso de ${c.banco || 'tu banco'}`, dias < 0 ? 'Ha caducado: ejecuta node banco/conectar.mjs en el PC.' : `Caduca en ${dias} días: ejecuta node banco/conectar.mjs en el PC.`, 'banco');
+        break;
+      }
+    }
+  }
+}
+
+// 5. resumen de la semana (domingo a las 20:00)
+if (cfg.semana && partes.weekday === 'Sun' && ahora >= 20 * 60 && ahora < 23 * 60 && !ya('sem|' + hoy)) {
+  marca('sem|' + hoy);
+  const esta = gastado(lunes, hoy), pasada = gastado(sumaD(lunes, -7), sumaD(lunes, -1));
+  const hechas = (db.tareas || []).filter(t => t.hecha && (t.hechaEn || 0) >= new Date(lunes + 'T00:00:00').getTime()).length;
+  const marcas = (db.registros || []).filter(r => r.fecha >= lunes && r.fecha <= hoy).length;
+  const dif = pasada ? Math.round((esta - pasada) / pasada * 100) : null;
+  const lineas = [`Gastado: ${eur(esta)}${dif != null ? ` (${dif >= 0 ? '+' : ''}${dif} % que la anterior)` : ''}.`, `Tareas tachadas: ${hechas}.`];
+  if ((db.habitos || []).length) lineas.push(`Hábitos marcados: ${marcas}. ` + db.habitos.map(h => `${h.nombre} ${racha(h.id)} 🔥`).join(' · '));
+  await avisa('Tu semana', lineas.join('\n'), 'semana');
+}
+
+// 6. hábitos sin marcar (a las 21:00)
+if (cfg.habitos && (db.habitos || []).length && ahora >= 21 * 60 && ahora < 23 * 60 && !ya('hab|' + hoy)) {
+  marca('hab|' + hoy);
+  const faltan = db.habitos.filter(h => !regs.has(h.id + '|' + hoy));
+  if (faltan.length) await avisa('Hábitos de hoy', 'Te falta: ' + faltan.map(h => h.nombre + (racha(h.id) ? ` (racha ${racha(h.id)})` : '')).join(', '), 'habitos');
+}
+
+if (JSON.stringify(est) !== antesEstado) await gh('/gists/' + GIST_ID, { method: 'PATCH', body: JSON.stringify({ files: { 'avisos-estado.json': { content: JSON.stringify(est) } } }) });
+console.log(`Aparatos: ${subs.length} · avisos enviados: ${cuenta.enviados} · fallos: ${cuenta.fallos}`);

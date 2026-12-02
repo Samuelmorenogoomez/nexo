@@ -206,6 +206,30 @@ button.pill:hover{border-color:var(--line2);color:var(--txt)}
 .nota .x{position:absolute;top:4px;right:4px;border:0;background:none;color:var(--dim);width:26px;height:26px;border-radius:50%;opacity:.4}
 .nota:hover .x{opacity:1}
 
+/* tiempo */
+.tiempo{width:100%;max-width:560px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;background:rgba(4,12,18,.5);font-size:14px;cursor:pointer}
+.tiempo:empty{display:none}
+.tiempo .ico{font-size:26px;line-height:1}
+.tiempo b{font:700 20px Orbitron,sans-serif;color:#eaffff}
+.tiempo .det{flex:1;min-width:0;color:var(--dim);font-size:13px}
+.tiempo .det em{font-style:normal;color:var(--warn)}
+.tiempo .dias{display:flex;gap:10px;font-size:11px;color:var(--dim);text-align:center}
+.tiempo .dias span b{display:block;font:600 12px "Exo 2";color:var(--txt)}
+
+/* hábitos */
+.hab .dias7{display:flex;gap:4px;flex:none}
+.hab .dias7 button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);background:transparent;font:600 9px Orbitron,sans-serif;color:var(--dim2);padding:0}
+.hab .dias7 button.si{background:var(--ok);border-color:var(--ok);color:#03140c}
+.hab .dias7 button.hoyb{border-color:var(--cyan)}
+.racha{font:700 12px Orbitron,sans-serif;color:var(--warn);white-space:nowrap}
+.chipsHab{display:flex;flex-wrap:wrap;gap:6px}
+.chipsHab button{border:1px solid var(--line2);background:rgba(77,255,166,.06);border-radius:99px;padding:5px 12px;font-size:13px}
+.chipsHab button.si{background:var(--ok);color:#03140c;border-color:var(--ok)}
+
+.avisosOpc{display:grid;gap:8px;margin-top:10px;font-size:14px}
+.avisosOpc label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.avisosOpc input[type=time],.avisosOpc input[type=number]{background:#03101a;border:1px solid var(--line2);border-radius:4px}
+
 /* pestañas (móvil) */
 .tabs{display:none}
 
@@ -263,6 +287,9 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
   .reloj b{font-size:26px}
   .reloj span{font-size:9px;letter-spacing:.08em}
   .reloj small{display:none}
+  .tiempo{max-width:none}
+  .tiempo .dias{display:none}
+  .hab .dias7 button{width:22px;height:22px}
   .saludo{flex:1;min-width:160px;text-align:left;font-size:15px}
   .stats{max-width:none}
   .mando{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));max-width:none;padding:8px 10px 6px;background:linear-gradient(transparent,rgba(4,8,13,.96) 22%);z-index:20}
@@ -315,6 +342,7 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
       <div class="stat" data-ir="tareas" id="stTar"><b id="sTa">0</b><span>Pendientes</span></div>
       <div class="stat" data-ir="gastos"><b id="sGa">0 €</b><span>Gastado mes</span></div>
     </div>
+    <div class="tiempo" id="tiempo"></div>
     <div class="mando" id="mando">
       <div class="respuesta" id="respuesta" aria-live="polite"></div>
       <div class="vista" id="vista"></div>
@@ -344,6 +372,8 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
     <ul class="lista" id="tareas"></ul>
     <div class="sub">Lista de la compra <button class="mini" id="bLimpiaCompra" style="margin-left:auto">Quitar compradas</button></div>
     <div class="compra" id="compra"></div>
+    <div class="sub">Hábitos <span class="etq" style="margin-left:auto">toca un día para marcarlo</span></div>
+    <ul class="lista" id="habitos"></ul>
   </section>
 
   <section class="panel" id="pGastos">
@@ -355,6 +385,7 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
       <div class="cifra"><span>Balance</span><b id="gBal">0 €</b></div>
     </div>
     <div id="presu"></div>
+    <div id="semanaG" class="presuTxt"></div>
     <div class="colsG">
       <div><div class="sub">Por categoría</div><div class="cats" id="cats"></div></div>
       <div><div class="sub">Movimientos</div><ul class="lista movs" id="movs"></ul></div>
@@ -411,6 +442,22 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
     </details>
   </div>
   <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px"><input type="checkbox" id="gAuto"> Renovar el permiso de Google solo, al tocar la pantalla (Google lo pide cada hora)</label>
+
+  <h4>Avisos en el móvil</h4>
+  <p id="pushTxt"></p>
+  <div class="botones" style="margin-top:0"><button class="btn pri" id="bPushOn">Activar en este aparato</button><button class="btn" id="bPushProbar">Probar</button><button class="btn peli" id="bPushOff">Desactivar aquí</button></div>
+  <div class="avisosOpc">
+    <label><input type="checkbox" data-aviso="resumen"> Resumen por la mañana a las <input type="time" id="avHora" style="width:auto;padding:2px 6px"></label>
+    <label><input type="checkbox" data-aviso="tareas"> Tareas con hora y eventos de Nexo</label>
+    <label><input type="checkbox" data-aviso="gastos"> Gasto grande del banco, desde <input type="number" id="avUmbral" min="10" step="10" style="width:80px;padding:2px 6px"> €, y presupuesto al 80 % y al 100 %</label>
+    <label><input type="checkbox" data-aviso="semana"> Resumen de la semana (domingo a las 20:00)</label>
+    <label><input type="checkbox" data-aviso="habitos"> Hábitos sin marcar (a las 21:00)</label>
+    <label><input type="checkbox" data-aviso="banco"> Permiso del banco a punto de caducar</label>
+  </div>
+
+  <h4>Tiempo</h4>
+  <p id="ubicTxt"></p>
+  <div class="dos"><div class="campo"><input id="ciudadIn" placeholder="Ciudad (p. ej. Madrid)"></div><div class="botones" style="margin:0"><button class="btn" id="bCiudad">Buscar</button><button class="btn" id="bUbic">Usar mi ubicación</button></div></div>
 
   <h4>Gastos</h4>
   <div class="dos">
@@ -499,14 +546,15 @@ const ICO_G = '<svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 /* ================= datos ================= */
 const KEY = 'nexo.db';
-const COLS = ['tareas', 'compra', 'gastos', 'notas', 'eventos'];
-const vacio = () => ({v:1, tareas:[], compra:[], gastos:[], notas:[], eventos:[], ajustes:{t:0}, borrados:{}});
+const COLS = ['tareas', 'compra', 'gastos', 'notas', 'eventos', 'habitos', 'registros'];
+const vacio = () => ({v:1, tareas:[], compra:[], gastos:[], notas:[], eventos:[], habitos:[], registros:[], ajustes:{t:0}, borrados:{}, push:{}});
 function normaliza(d){
   const x = vacio();
   if(d && typeof d === 'object'){
     for(const c of COLS) if(Array.isArray(d[c])) x[c] = d[c].filter(i => i && i.id);
     if(d.ajustes && typeof d.ajustes === 'object') x.ajustes = {t:0, ...d.ajustes};
     if(d.borrados && typeof d.borrados === 'object') x.borrados = {...d.borrados};
+    if(d.push && typeof d.push === 'object') x.push = {...d.push};
   }
   return x;
 }
@@ -517,6 +565,8 @@ function merge(a, b){
   const out = vacio(), viejo = Date.now() - 120 * 864e5;
   for(const [k, v] of [...Object.entries(a.borrados), ...Object.entries(b.borrados)]) if(v > viejo) out.borrados[k] = Math.max(out.borrados[k] || 0, v);
   out.ajustes = (b.ajustes.t || 0) > (a.ajustes.t || 0) ? b.ajustes : a.ajustes;
+  out.push = {...a.push};
+  for(const [k, v] of Object.entries(b.push)) if(!out.push[k] || (v?.t || 0) > (out.push[k]?.t || 0)) out.push[k] = v;
   for(const c of COLS){
     const m = new Map();
     for(const it of [...a[c], ...b[c]]){ const p = m.get(it.id); if(!p || (it.t || 0) > (p.t || 0)) m.set(it.id, it); }
@@ -733,7 +783,7 @@ async function gRefresca(){
       if(c.primary) info.primary = info[c.id];
     }));
     gCache = {at:Date.now(), eventos, cals:info, email:cals.find(c => c.primary)?.id || gCache.email};
-    guardaG(); gErr = '';
+    guardaG(); gErr = ''; exportaAgenda();
     await subePendientes();
     pinta();
   }catch(e){ if(e.message !== 'sin-permiso') gErr = e.message; }
@@ -769,6 +819,143 @@ async function subePendientes(){
   }
 }
 
+/* ================= tiempo (Open-Meteo: gratis y sin clave) ================= */
+const WMO = c => c === 0 ? ['☀️', 'Despejado'] : c <= 2 ? ['🌤️', 'Poco nuboso'] : c === 3 ? ['☁️', 'Nublado'] : c <= 48 ? ['🌫️', 'Niebla'] : c <= 57 ? ['🌦️', 'Llovizna'] : c <= 67 ? ['🌧️', 'Lluvia'] : c <= 77 ? ['❄️', 'Nieve'] : c <= 82 ? ['🌦️', 'Chubascos'] : c <= 86 ? ['🌨️', 'Nieve'] : ['⛈️', 'Tormenta'];
+let tiempo = lsJSON('nexo.tiempo');
+async function cargaTiempo(forzar){
+  const u = db.ajustes.ubic;
+  if(!u){ pintaTiempo(); return; }
+  if(!forzar && tiempo && tiempo.lat === u.lat && tiempo.lon === u.lon && Date.now() - tiempo.at < 30 * 60000){ pintaTiempo(); return; }
+  try{
+    const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lon}&current=temperature_2m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`)).json();
+    tiempo = {at:Date.now(), lat:u.lat, lon:u.lon, actual:{temp:d.current.temperature_2m, code:d.current.weather_code},
+      horas:d.hourly.time.map((t, i) => ({t, temp:d.hourly.temperature_2m[i], prob:d.hourly.precipitation_probability[i] ?? 0, code:d.hourly.weather_code[i]})),
+      dias:d.daily.time.map((f, i) => ({f, max:d.daily.temperature_2m_max[i], min:d.daily.temperature_2m_min[i], prob:d.daily.precipitation_probability_max[i] ?? 0, code:d.daily.weather_code[i]}))};
+    lsSet('nexo.tiempo', JSON.stringify(tiempo));
+  }catch{}
+  pintaTiempo();
+}
+// ¿Llueve en lo que queda del día (de 7 a 22 h)? Y si coincide con algún evento, cuál.
+function lluviaDia(f = hoyISO()){
+  if(!tiempo?.horas) return null;
+  const desde = f === hoyISO() ? new Date().getHours() : 7;
+  const hs = tiempo.horas.filter(h => h.t.slice(0, 10) === f && +h.t.slice(11, 13) >= desde && +h.t.slice(11, 13) <= 22 && h.prob >= 50);
+  if(!hs.length) return null;
+  const ev = eventosDia(f).filter(e => e.hora && !e.todoDia).find(e => hs.some(h => h.t.slice(11, 13) === e.hora.slice(0, 2)));
+  return {desde:hs[0].t.slice(11, 16), max:Math.max(...hs.map(h => h.prob)), ev};
+}
+function pintaTiempo(){
+  const el = $('#tiempo');
+  if(!db.ajustes.ubic){ el.innerHTML = '<span class="ico">🌡️</span><span class="det">Toca aquí para ver el tiempo de tu zona</span>'; el.onclick = pideUbicacion; return; }
+  if(!tiempo?.actual){ el.innerHTML = ''; return; }
+  const [ico, txt] = WMO(tiempo.actual.code), hoy = tiempo.dias.find(d => d.f === hoyISO()) || tiempo.dias[0], ll = lluviaDia();
+  const linea = ll ? `<em>☂ Coge paraguas: lluvia desde las ${esc(ll.desde)}${ll.ev ? ` y tienes «${esc(ll.ev.titulo)}» a las ${esc(ll.ev.hora)}` : ''}</em>` : `${esc(txt)} · lluvia ${hoy.prob}%`;
+  el.innerHTML = `<span class="ico">${ico}</span><b>${Math.round(tiempo.actual.temp)}°</b><span class="det">${esc(db.ajustes.ubic.lugar || 'Tu zona')} · ${Math.round(hoy.max)}° / ${Math.round(hoy.min)}°<br>${linea}</span><span class="dias">${tiempo.dias.slice(1, 4).map(d => `<span>${esc(corto(d.f).split(' ')[0])}<b>${WMO(d.code)[0]} ${Math.round(d.max)}°</b></span>`).join('')}</span>`;
+  el.onclick = () => consulta({tipo:'consulta', que:'tiempo', desde:hoyISO(), hasta:hoyISO(), etiqueta:'hoy'}, false);
+}
+function pideUbicacion(){
+  if(!navigator.geolocation){ abreAjustes(); return; }
+  navigator.geolocation.getCurrentPosition(async p => {
+    ajuste('ubic', {lat:+p.coords.latitude.toFixed(2), lon:+p.coords.longitude.toFixed(2), lugar:'Tu zona'});
+    await cargaTiempo(true); toast('Tiempo activado');
+  }, () => { toast('Sin permiso de ubicación: pon tu ciudad en Ajustes'); abreAjustes(); }, {timeout:10000, maximumAge:3600000});
+}
+async function buscaCiudad(q){
+  const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=es`)).json();
+  const c = r.results?.[0]; if(!c) throw new Error('No encuentro esa ciudad');
+  ajuste('ubic', {lat:+c.latitude.toFixed(2), lon:+c.longitude.toFixed(2), lugar:c.name});
+  await cargaTiempo(true); return c.name;
+}
+
+/* ================= hábitos ================= */
+const regHab = (hab, f) => db.registros.some(r => r.hab === hab && r.fecha === f);
+function marcaHab(hab, f, valor){ const id = hab + '|' + f; if(valor){ if(!regHab(hab, f)) pon('registros', {id, hab, fecha:f}); } else quita('registros', id); }
+function racha(hab){ let f = hoyISO(), n = 0; if(!regHab(hab, f)) f = sumaD(f, -1); while(regHab(hab, f)){ n++; f = sumaD(f, -1); } return n; }
+const enSemana = (hab, hasta = hoyISO()) => { let n = 0; for(let i = 0; i < 7; i++) if(regHab(hab, sumaD(hasta, -i))) n++; return n; };
+// parecido entre «he llamado al fontanero» y «Llamar al fontanero»: raíces de las palabras sin terminación
+const VACIAS = new Set(['para', 'con', 'los', 'las', 'del', 'que', 'una', 'unos', 'unas', 'por', 'mis', 'ido', 'fui', 'hecho', 'hecha', 'hoy', 'ayer']);
+const raiz = w => { const r = w.replace(/(ando|iendo|ado|ido|ada|ida|ar|er|ir|es|os|as|e|o|a|i)$/, ''); return (r.length >= 2 ? r : w).slice(0, 5); };
+const raices = s => P.sinTildes(String(s).toLowerCase()).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !VACIAS.has(w)).map(w => raiz(w === 'gym' ? 'gimnasio' : w));
+function parecido(a, b){ const ra = raices(a), rb = new Set(raices(b)); if(!ra.length || !rb.size) return 0; return ra.filter(r => rb.has(r)).length / Math.min(ra.length, rb.size); }
+function pintaHabitos(){
+  const h = hoyISO(), dias = [...Array(7)].map((_, i) => sumaD(h, i - 6));
+  $('#habitos').innerHTML = db.habitos.map(x => {
+    const r = racha(x.id), s = enSemana(x.id);
+    return `<li class="fila hab" data-hab="${esc(x.id)}"><span class="txt"><b>${esc(x.nombre)}</b><small>${s}/7 esta semana</small></span>${r ? `<span class="racha" title="Días seguidos">${r} 🔥</span>` : ''}
+      <span class="dias7">${dias.map(f => `<button class="${regHab(x.id, f) ? 'si' : ''}${f === h ? ' hoyb' : ''}" data-dia7="${f}" title="${esc(Nombre(nombreDia(f)))}">${'DLMXJVS'[deISO(f).getDay()]}</button>`).join('')}</span>
+      <button class="x" data-borra aria-label="Borrar hábito">✕</button></li>`;
+  }).join('') || '<div class="vacio">Di «nuevo hábito entrenar» y luego «he entrenado» cada día.</div>';
+}
+
+/* ================= resumen de la semana ================= */
+function semana(){
+  const h = hoyISO(), lunes = sumaD(h, -((deISO(h).getDay() + 6) % 7)), lunesAnt = sumaD(lunes, -7);
+  const esta = gastadoEntre(lunes, h), pasada = gastadoEntre(lunesAnt, sumaD(lunes, -1));
+  const cat = (a, b) => { const o = {}; for(const g of db.gastos) if(!g.ingreso && g.fecha >= a && g.fecha <= b) o[g.categoria || 'Otros'] = (o[g.categoria || 'Otros'] || 0) + g.importe; return o; };
+  const ca = cat(lunes, h), cp = cat(lunesAnt, sumaD(lunes, -1));
+  const sube = Object.entries(ca).map(([c, v]) => [c, v - (cp[c] || 0)]).sort((a, b) => b[1] - a[1])[0];
+  const marcas = db.registros.filter(r => r.fecha >= lunes && r.fecha <= h).length;
+  const hechas = db.tareas.filter(t => t.hecha && (t.hechaEn || 0) >= deISO(lunes).getTime()).length;
+  return {esta, pasada, sube:sube && sube[1] > 5 ? sube : null, marcas, hechas};
+}
+
+/* ================= avisos al móvil (web push; los manda GitHub Actions) ================= */
+const VAPID_PUB = 'BOtxrIj-GI9PSVZ5vFKF_1iCIj28S3SEzqMmCNw3nCHgUpXVGGBJ5UIZV2z3sr4OKLXPPD92NS11YeztqASrXn8';
+const pushPosible = () => location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64uToU8 = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const nombreAparato = () => /Android/i.test(navigator.userAgent) ? 'Móvil Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : 'PC';
+const avisosCfg = () => ({resumen:true, tareas:true, gastos:true, semana:true, habitos:true, banco:true, hora:'08:00', umbral:100, ...(db.ajustes.avisos || {})});
+const pushAqui = () => !!db.push[DEV]?.sub && !db.push[DEV]?.off && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+function pintaPush(){
+  const otros = Object.entries(db.push).filter(([k, v]) => k !== DEV && v?.sub && !v.off).map(([, v]) => v.nombre || 'otro aparato');
+  let txt;
+  if(!pushPosible()) txt = 'Este navegador no admite avisos. En el móvil, ábrelo desde la app instalada.';
+  else if(!sync?.gist) txt = 'Primero conecta la sincronización: los avisos salen de tu nota de GitHub.';
+  else if(pushAqui()) txt = '✓ Activados en este aparato.';
+  else if(typeof Notification !== 'undefined' && Notification.permission === 'denied') txt = 'Bloqueados: permite las notificaciones de Nexo en los ajustes del navegador o del móvil.';
+  else txt = 'Desactivados en este aparato.';
+  if(otros.length) txt += ` También llegan a: ${otros.join(', ')}.`;
+  $('#pushTxt').textContent = txt;
+  $('#bPushOn').hidden = pushAqui() || !pushPosible() || !sync?.gist; $('#bPushOff').hidden = !pushAqui(); $('#bPushProbar').hidden = !pushAqui();
+  const c = avisosCfg();
+  $$('[data-aviso]').forEach(i => i.checked = c[i.dataset.aviso] !== false);
+  $('#avHora').value = c.hora; $('#avUmbral').value = c.umbral;
+}
+function guardaAvisos(){
+  const c = {}; $$('[data-aviso]').forEach(i => c[i.dataset.aviso] = i.checked);
+  c.hora = $('#avHora').value || '08:00'; c.umbral = Math.max(10, +$('#avUmbral').value || 100);
+  ajuste('avisos', c);
+}
+$$('[data-aviso]').forEach(i => i.addEventListener('change', guardaAvisos));
+$('#avHora').addEventListener('change', guardaAvisos); $('#avUmbral').addEventListener('change', guardaAvisos);
+$('#bPushOn').onclick = async () => {
+  try{
+    if(await Notification.requestPermission() !== 'granted'){ toast('Sin permiso de notificaciones'); pintaPush(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(VAPID_PUB)});
+    db.push[DEV] = {sub:sub.toJSON(), nombre:nombreAparato(), t:Date.now()}; guarda(); await syncNow();
+    toast('Avisos activados en este aparato'); pintaPush();
+  }catch(e){ toast('No se pudieron activar: ' + e.message); }
+};
+$('#bPushOff').onclick = async () => {
+  try{ const reg = await navigator.serviceWorker.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); }catch{}
+  db.push[DEV] = {off:true, t:Date.now()}; guarda(); pintaPush(); toast('Avisos desactivados aquí');
+};
+$('#bPushProbar').onclick = async () => { (await navigator.serviceWorker.ready).showNotification('Nexo', {body:'Así te llegarán los avisos.', icon:'icono-192.png', badge:'icono-48.png'}); };
+$('#bUbic').onclick = pideUbicacion;
+$('#bCiudad').onclick = async () => { const q = $('#ciudadIn').value.trim(); if(!q) return; try{ const n = await buscaCiudad(q); toast('Tiempo de ' + n); abreAjustes(); }catch(e){ toast(e.message); } };
+
+// Lo que GitHub necesita para el resumen de la mañana: los eventos de Google de los próximos días
+async function exportaAgenda(){
+  if(!sync?.gist) return;
+  const h = hoyISO(), fin = sumaD(h, 8);
+  const ev = gCache.eventos.filter(e => e.fecha <= fin && (e.fechaFin || e.fecha) >= h).map(e => ({f:e.fecha, ff:e.fechaFin || null, h:e.todoDia ? null : e.hora || null, t:e.titulo}))
+    .sort((a, b) => (a.f + (a.h || '')).localeCompare(b.f + (b.h || '')));
+  const txt = JSON.stringify({ev});
+  if(txt === lsGet('nexo.agendaExp')) return;
+  try{ await gh('/gists/' + sync.gist, {method:'PATCH', body:JSON.stringify({files:{'agenda.json':{content:JSON.stringify({at:Date.now(), ev})}}})}); lsSet('nexo.agendaExp', txt); }catch{}
+}
+
 /* ================= consultas sobre los datos ================= */
 function eventos(){
   const loc = db.eventos.map(e => ({...e, origen:'local'}));
@@ -794,7 +981,7 @@ let calMes = (() => { const d = new Date(); return new Date(d.getFullYear(), d.g
 let diaSel = hoyISO();
 let gMes = hoyISO().slice(0, 7);
 
-function pinta(){ pintaReloj(); pintaResumen(); pintaHoy(); pintaAgenda(); pintaTareas(); pintaGastos(); pintaNotas(); pintaEstado(); }
+function pinta(){ pintaReloj(); pintaResumen(); pintaTiempo(); pintaHoy(); pintaAgenda(); pintaTareas(); pintaGastos(); pintaNotas(); pintaEstado(); }
 
 function pintaReloj(){
   const d = new Date();
@@ -859,6 +1046,7 @@ function pintaHoy(){
   if(man.length) html += `<div class="sub">Mañana</div><ul class="lista">${man.map(e => filaEvento(e)).join('')}</ul>`;
   const gHoy = db.gastos.filter(g => g.fecha === h && !g.ingreso).reduce((s, g) => s + g.importe, 0);
   if(gHoy) html += `<div class="sub">Gastado hoy</div><div style="font:700 18px Orbitron;color:var(--warn)">${esc(eur(gHoy))}</div>`;
+  if(db.habitos.length) html += '<div class="sub">Hábitos de hoy</div><div class="chipsHab">' + db.habitos.map(x => `<button class="${regHab(x.id, h) ? 'si' : ''}" data-habhoy="${esc(x.id)}">${esc(x.nombre)}${racha(x.id) ? ' · ' + racha(x.id) + ' 🔥' : ''}</button>`).join('') + '</div>';
   $('#hoyCuerpo').innerHTML = html;
 }
 function pintaAgenda(){
@@ -899,9 +1087,11 @@ function pintaTareas(){
   const cs = [...db.compra].sort((a, b) => (a.hecha - b.hecha) || (a.t - b.t));
   $('#compra').innerHTML = cs.map(c => `<button class="${c.hecha ? 'si' : ''}" data-compra="${esc(c.id)}">${esc(c.texto)}</button>`).join('') || '<div class="vacio">Vacía. Escribe «comprar leche y pan».</div>';
   $('#bLimpiaCompra').hidden = !cs.some(c => c.hecha);
+  pintaHabitos();
 }
 function pintaGastos(){
   pintaCuentas();
+  { const s = semana(); $('#semanaG').innerHTML = s.esta || s.pasada ? `Esta semana: <b>${esc(eur(s.esta))}</b> · la pasada: ${esc(eur(s.pasada))}${s.pasada ? ` (${s.esta >= s.pasada ? '+' : '−'}${Math.abs(Math.round((s.esta - s.pasada) / s.pasada * 100))} %)` : ''}` : ''; }
   const [y, m] = gMes.split('-').map(Number);
   $('#gMes').textContent = fMes.format(new Date(y, m - 1, 1));
   const movs = movsMes(gMes).sort((a, b) => (b.fecha + (b.cuando || b.t)).localeCompare(a.fecha + (a.cuando || a.t)));
@@ -945,12 +1135,14 @@ function describe(a){
   const chip = (t, c) => `<span class="chip c-${c}">${t}</span>`;
   switch(a.tipo){
     case 'evento': return chip('Evento', 'evento') + ` ${esc(a.titulo)} · ${esc(Nombre(nombreDia(a.fecha)))}${a.hora ? ' · ' + esc(a.hora) + (a.fin ? '–' + esc(a.fin) : '') : ' · todo el día'}${a.aviso ? ' · con aviso' : ''}${gConfig() ? ' → Google' : ''}`;
+    case 'hecho': return chip('Hecho', 'ingreso') + ` ${esc(a.texto)}${a.fecha !== hoyISO() ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
+    case 'habito_nuevo': return chip('Hábito', 'ingreso') + ' ' + esc(a.nombre);
     case 'tarea': return chip('Tarea', 'tarea') + ` ${esc(a.titulo)}${a.fecha ? ' · ' + esc(nombreDia(a.fecha)) : ''}${a.hora ? ' ' + esc(a.hora) : ''}`;
     case 'gasto': return chip('Gasto', 'gasto') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)} · ${esc(a.categoria)}${a.fecha !== hoyISO() ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
     case 'compra': return chip('Compra', 'compra') + ' ' + a.items.map(esc).join(', ');
     case 'nota': return chip('Nota', 'nota') + ' ' + esc(a.texto.slice(0, 80));
-    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
+    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
     case 'deshacer': return chip('Deshacer', 'deshacer') + (pila.length ? ' ' + esc(pila[pila.length - 1].desc) : ' nada que deshacer');
     case 'ayuda': return chip('Ayuda', 'ayuda');
   }
@@ -1035,6 +1227,31 @@ async function ejecuta(a, voz, permiso){
       try{ await u.fn(); pinta(); responde(`Deshecho: ${esc(u.desc)}.`, voz); }catch(e){ responde('No pude deshacerlo: ' + esc(e.message), voz); }
       break;
     }
+    case 'habito_nuevo': {
+      const ya = db.habitos.find(x => parecido(a.nombre, x.nombre) >= 1);
+      if(ya){ responde(`Ya tienes el hábito «${esc(ya.nombre)}».`, voz); break; }
+      const x = {id:uid(), nombre:a.nombre, creado:h};
+      pon('habitos', x); pila.push({desc:`hábito «${a.nombre}»`, fn:() => quita('habitos', x.id)}); pinta();
+      responde(conDeshacer(`Nuevo hábito: <b>${esc(a.nombre)}</b>. Cuando lo hagas, dímelo («he …», «hecho: ${esc(a.nombre.toLowerCase())}») o toca su día en Tareas.`), voz, `Hábito ${a.nombre} creado.`);
+      break;
+    }
+    case 'hecho': {
+      const bt = pendientes().map(x => ({x, s:parecido(a.texto, x.titulo)})).sort((p, q) => q.s - p.s)[0];
+      const bh = db.habitos.map(x => ({x, s:parecido(a.texto, x.nombre)})).sort((p, q) => q.s - p.s)[0];
+      const cuando = a.fecha !== h ? ` (${nombreDia(a.fecha)})` : '';
+      if(bh && bh.s >= 0.5 && (!bt || bh.s >= bt.s)){
+        const ya = regHab(bh.x.id, a.fecha); marcaHab(bh.x.id, a.fecha, true);
+        if(!ya) pila.push({desc:`marcar «${bh.x.nombre}»`, fn:() => marcaHab(bh.x.id, a.fecha, false)});
+        pinta();
+        const r = racha(bh.x.id);
+        responde(conDeshacer(`Marcado <b>${esc(bh.x.nombre)}</b>${esc(cuando)}. Racha: <b>${r} día${r === 1 ? '' : 's'}</b> · ${enSemana(bh.x.id)}/7 esta semana.`), voz, `Marcado ${bh.x.nombre}. Llevas ${r} día${r === 1 ? '' : 's'} seguido${r === 1 ? '' : 's'}.`);
+      }else if(bt && bt.s >= 0.5){
+        const tarea = bt.x; tarea.hecha = true; tarea.hechaEn = Date.now(); pon('tareas', tarea);
+        pila.push({desc:'marcar hecha', fn:() => { tarea.hecha = false; tarea.hechaEn = null; pon('tareas', tarea); }}); pinta();
+        responde(conDeshacer(`Tarea hecha: <b>${esc(tarea.titulo)}</b>.`), voz, `Tachado: ${tarea.titulo}.`);
+      }else responde(`No encuentro ninguna tarea ni hábito parecido a «${esc(a.texto)}». Para seguirlo cada día, di «nuevo hábito …».`, voz);
+      break;
+    }
     case 'ayuda': responde(AYUDA, false); break;
     case 'consulta': consulta(a, voz); break;
   }
@@ -1047,6 +1264,8 @@ const AYUDA = `Escribe o dicta con naturalidad. Ejemplos:<ul>
 <li><b>comprar leche, huevos y pan</b>: lista de la compra</li>
 <li><b>nota la clave del wifi es…</b>: notas</li>
 <li><b>¿qué tengo mañana?</b> · <b>¿cuánto he gastado este mes?</b> · <b>¿cuándo es el cumpleaños de Laura?</b></li>
+<li><b>nuevo hábito entrenar</b> · <b>he entrenado</b> · <b>¿cómo voy con entrenar?</b>: hábitos y rachas</li>
+<li><b>¿va a llover mañana?</b> · <b>resumen de la semana</b> · <b>¿cuánto dinero tengo?</b></li>
 <li><b>deshacer</b>: quita lo último. En el PC, empieza a escribir en cualquier sitio y ↑ recupera lo anterior.</li></ul>`;
 
 function consulta(a, voz){
@@ -1081,6 +1300,24 @@ function consulta(a, voz){
     const cs = db.compra.filter(c => !c.hecha).map(c => c.texto);
     responde(cs.length ? `En la lista de la compra: ${esc(lista(cs))}.` : 'La lista de la compra está vacía.', voz);
     ir('tareas');
+  }else if(a.que === 'tiempo'){
+    if(!db.ajustes.ubic){ responde('Aún no sé dónde estás. Toca el recuadro del tiempo o pon tu ciudad en Ajustes.', voz); return; }
+    if(!tiempo?.dias){ responde('Todavía no tengo el tiempo; prueba en un momento.', voz); cargaTiempo(true); return; }
+    const d = tiempo.dias.find(x => x.f === a.desde);
+    if(!d){ responde('Solo tengo la previsión de los próximos 7 días.', voz); return; }
+    const [, txt] = WMO(d.code), ll = lluviaDia(a.desde), et = Nombre(a.etiqueta || nombreDia(a.desde));
+    const extra = ll ? ` Coge paraguas: lluvia desde las ${ll.desde}${ll.ev ? ` y tienes «${ll.ev.titulo}» a las ${ll.ev.hora}` : ''}.` : d.prob >= 30 ? ` Probabilidad de lluvia: ${d.prob} %.` : ' Sin lluvia.';
+    responde(`${esc(et)}: ${esc(txt.toLowerCase())}, ${Math.round(d.max)}° de máxima y ${Math.round(d.min)}° de mínima.${esc(extra)}`, voz);
+  }else if(a.que === 'habitos'){
+    if(!db.habitos.length){ responde('No tienes hábitos. Crea uno con «nuevo hábito entrenar».', voz); return; }
+    const sel = a.q ? db.habitos.map(x => ({x, s:parecido(a.q, x.nombre)})).filter(p => p.s >= 0.5).sort((p, q) => q.s - p.s).map(p => p.x).slice(0, 1) : db.habitos;
+    if(!sel.length){ responde(`No tienes un hábito parecido a «${esc(a.q)}».`, voz); return; }
+    responde(sel.map(x => `<b>${esc(x.nombre)}</b>: racha de ${racha(x.id)} día${racha(x.id) === 1 ? '' : 's'}, ${enSemana(x.id)}/7 esta semana${regHab(x.id, hoyISO()) ? ' (hoy hecho)' : ' (hoy aún no)'}`).join('<br>'), voz);
+    ir('tareas');
+  }else if(a.que === 'semana'){
+    const s = semana();
+    responde(`Esta semana llevas <b>${esc(eur(s.esta))}</b> gastados (la pasada, ${esc(eur(s.pasada))}).${s.sube ? ` Lo que más ha subido: ${esc(s.sube[0])} (+${esc(eur(s.sube[1]))}).` : ''} Has tachado ${s.hechas} tarea${s.hechas === 1 ? '' : 's'}${db.habitos.length ? ` y marcado ${s.marcas} ${s.marcas === 1 ? 'vez' : 'veces'} tus hábitos` : ''}.`, voz);
+    ir('gastos');
   }else if(a.que === 'saldo'){
     if(!banco?.cuentas?.length){ responde('Todavía no tengo tus cuentas del banco. Se conectan en Ajustes → «Ver tus cuentas del banco».', voz); return; }
     const cs = banco.cuentas.filter(c => c.saldo != null), total = cs.reduce((s, c) => s + c.saldo, 0);
@@ -1187,10 +1424,23 @@ document.addEventListener('click', e => {
   if(t.closest('#bGTok')){ renuevaG(); return; }
   const st = t.closest('[data-ir]'); if(st){ if(movil()) cambiaTab(st.dataset.ir); else document.getElementById('p' + Nombre(st.dataset.ir))?.scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const dia = t.closest('[data-dia]'); if(dia){ diaSel = dia.dataset.dia; const d = deISO(diaSel); if(d.getMonth() !== calMes.getMonth()) calMes = new Date(d.getFullYear(), d.getMonth(), 1); pintaAgenda(); return; }
+  const hh = t.closest('[data-habhoy]');
+  if(hh){ const id = hh.dataset.habhoy; marcaHab(id, hoyISO(), !regHab(id, hoyISO())); pinta(); return; }
+  const fh = t.closest('[data-hab]');
+  if(fh){
+    const hab = db.habitos.find(x => x.id === fh.dataset.hab); if(!hab) return;
+    const d7 = t.closest('[data-dia7]'); if(d7){ marcaHab(hab.id, d7.dataset.dia7, !regHab(hab.id, d7.dataset.dia7)); pinta(); return; }
+    if(t.closest('[data-borra]')){
+      const regs = db.registros.filter(r => r.hab === hab.id); quita('habitos', hab.id); regs.forEach(r => quita('registros', r.id));
+      pila.push({desc:`borrar el hábito «${hab.nombre}»`, fn:() => { pon('habitos', hab); regs.forEach(r => pon('registros', r)); }});
+      pinta(); toast('Hábito borrado · «deshacer» para recuperarlo');
+    }
+    return;
+  }
   const ft = t.closest('[data-tarea]');
   if(ft){
     const tarea = db.tareas.find(x => x.id === ft.dataset.tarea); if(!tarea) return;
-    if(t.closest('[data-hecha]')){ tarea.hecha = !tarea.hecha; pon('tareas', tarea); pinta(); if(tarea.hecha){ pila.push({desc:'marcar hecha', fn:() => { tarea.hecha = false; pon('tareas', tarea); }}); } return; }
+    if(t.closest('[data-hecha]')){ tarea.hecha = !tarea.hecha; tarea.hechaEn = tarea.hecha ? Date.now() : null; pon('tareas', tarea); pinta(); if(tarea.hecha){ pila.push({desc:'marcar hecha', fn:() => { tarea.hecha = false; pon('tareas', tarea); }}); } return; }
     if(t.closest('[data-borra]')){ quita('tareas', tarea.id); pila.push({desc:`borrar «${tarea.titulo}»`, fn:() => pon('tareas', tarea)}); pinta(); toast('Tarea borrada · Ctrl+Z o «deshacer»'); return; }
     editar('tarea', tarea); return;
   }
@@ -1285,7 +1535,8 @@ function abreAjustes(){
   $('#presuIn').value = db.ajustes.presupuesto || '';
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
-  llenaVoces();
+  llenaVoces(); pintaPush();
+  $('#ubicTxt').textContent = db.ajustes.ubic ? `Tiempo de: ${db.ajustes.ubic.lugar || 'tu zona'}.` : 'Sin ubicación: pon tu ciudad o usa la del aparato.';
   if(sync?.gist){
     $('#mdUrl').textContent = `https://api.github.com/gists/${sync.gist}/comments`;
     $('#mdAuth').textContent = 'Bearer ' + sync.token;
@@ -1367,7 +1618,9 @@ document.addEventListener('pointerdown', e => {
 /* ================= arranque ================= */
 pinta(); medirMando();
 setInterval(() => { pintaReloj(); }, 1000);
-setInterval(() => { pintaResumen(); pintaHoy(); }, 60000);
+setInterval(() => { pintaResumen(); pintaHoy(); pintaTiempo(); }, 60000);
+cargaTiempo();
+setInterval(() => { if(!document.hidden) cargaTiempo(); }, 15 * 60000);
 if(gConfig()) cargaGIS().catch(() => {});
 if(sync?.gist) syncNow();
 else if(tokenShiori()) conectaSync(tokenShiori()).then(() => toast('Sincronización conectada con tu cuenta de Shiori')).catch(() => {});

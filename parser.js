@@ -210,6 +210,22 @@
     if (/^(deshacer|deshaz|borra(?:r)? (?:lo )?ultimo|anula(?:r)?(?: lo ultimo)?|me he equivocado)\b/.test(b)) return { tipo: 'deshacer' };
     if (/^(ayuda|que (?:puedes|sabes) hacer|comandos|como funciona)\b/.test(b)) return { tipo: 'ayuda' };
 
+    // tiempo, hábitos y resumen semanal
+    if (/^(que tiempo|el tiempo|tiempo|va a llover|llovera|llueve|hace frio|hace calor|necesito paraguas|cojo paraguas|me llevo paraguas|que temperatura)\b/.test(b) || /\b(va a llover|llovera|paraguas)\b.*\?$/.test(b)) {
+      const p = periodo(b, ahora);
+      return { tipo: 'consulta', que: 'tiempo', ...(p || periodo('hoy', ahora)) };
+    }
+    if (/^(resumen|como va|como voy)( de)? (la|esta|mi) semana\b|^resumen semanal\b/.test(b)) return { tipo: 'consulta', que: 'semana' };
+    let mh;
+    if ((mh = /^(?:crea(?:r)? (?:un )?|nuevo |anade (?:un )?|añade (?:un )?)?habito(?: nuevo)?\s*[:,]?\s+(.+)$/.exec(b)) && /^(crea|crear|nuevo|anade|habito)/.test(b)) {
+      const nombre = original.slice(original.length - mh[1].length).trim();
+      return { tipo: 'habito_nuevo', nombre: capital(nombre) };
+    }
+    if (/^(mis habitos|habitos|rachas?)\b/.test(b) || /^(como voy|como llevo|que racha)( con| de| en)? /.test(b)) {
+      const q = b.replace(/^(mis habitos|habitos|rachas?|como voy|como llevo|que racha)( con| de| en| llevo)?( el| la| los| las)?\s*/, '').replace(/\?$/, '').trim();
+      return { tipo: 'consulta', que: 'habitos', q };
+    }
+
     // consultas
     if (/^(mis )?(tareas|pendientes|gastos|ingresos|notas|agenda|eventos|lista de la compra)( pendientes| de .*| del? .*| esta .*| este .*| hoy| manana)?$/.test(b)) {
       const p = periodo(b, ahora), q = b.replace(/^mis /, '');
@@ -281,17 +297,34 @@
       }
     }
 
+    // «he entrenado», «ya he llamado al fontanero», «hecho: gimnasio» → marcar hábito o tarea
+    let mhe;
+    if ((mhe = /^(?:(hoy|ayer|ya)\s+)?(?:he|ya he|hemos)\s+(.+)$|^(?:hecho|hecha|listo|lista)\s*[:,]?\s+(.+)$|^(?:(hoy|ayer|ya)\s+)?((?:fui|hice|entrene|corri|lei|medite|estudie|nade|llame|pague|termine|acabe|sali a correr)\b.*)$/.exec(b)) && !/\b(he|ya he|hemos) (quedado|reservado|pedido cita)\b/.test(b)) {
+      if (mhe[4]) mhe[1] = mhe[4];
+      const resto = mhe[2] || mhe[3] || mhe[5];
+      const Lh = crearLector(resto);
+      const f = leeFecha(Lh, ahora), h = leeHora(Lh, null, false);
+      const hoyD = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+      if (!h && !(f && f > hoyD)) {
+        const ayer = mhe[1] === 'ayer' || (f && f < hoyD);
+        const fecha = ayer ? iso(f && f < hoyD ? f : sumaDias(hoyD, -1)) : iso(hoyD);
+        return { tipo: 'hecho', texto: limpia(Lh.resto()) || resto, fecha };
+      }
+    }
+
     // recordatorios, tareas y eventos
     const L = crearLector(original);
     const recordatorio = !!L.busca(/^(recuerdame|recuerda(?:me)?|recordar|recordatorio|avisame|aviso|acuerdate de)( de| que| a)?\b/);
     const tarea = !recordatorio && !!L.busca(/^(tarea|nueva tarea|pendiente|to ?do|apunta tarea|anade tarea|anadir tarea)\b:?|^(tengo que|hay que|debo)\b/);
+    const quedada = !!L.busca(/^(he|hemos) quedado\b/);
     L.busca(/^(evento|nuevo evento|anade(?: un)? evento|anadir evento|crea(?:r)?(?: un)? evento|agenda(?:r)?|apunta)\b:?/);
     const per = leePeriodo(L);
     const fecha = leeFecha(L, ahora) || (per?.hoy ? new Date(ahora) : null);
     const noche = /\b(cena|cenar|copas?|fiesta|discoteca|concierto|cine|noche)\b/.test(L.bajo);
     const h = leeHora(L, per?.p || null, noche);
     const dur = leeDuracion(L);
-    const titulo = capital(limpia(L.resto()));
+    let titulo = capital(limpia(L.resto()));
+    if (quedada) titulo = 'Quedada ' + (/^con\b/i.test(titulo) ? titulo.charAt(0).toLowerCase() + titulo.slice(1) : 'con ' + titulo);
     const bajoTitulo = sinTildes(titulo.toLowerCase());
 
     if (!titulo) return null;

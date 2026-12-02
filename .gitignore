@@ -2,3 +2,5 @@
 banco/*.pem
 banco/sesiones.txt
 banco/pendiente.json
+banco/vapid-privada.txt
+node_modules/
