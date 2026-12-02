@@ -1,6 +1,6 @@
 // Nexo: guarda la app para que abra sin conexión. Los datos (GitHub, Google) no pasan por aquí.
-const CACHE = 'nexo-v6';
-const APP = ['./', 'index.html', 'parser.js', 'manifest.webmanifest', 'icono-48.png', 'icono-192.png', 'icono-512.png'];
+const CACHE = 'nexo-v7';
+const APP = ['./', 'index.html', 'parser.js', 'manifest.webmanifest', 'icono-48.png', 'icono-192.png', 'icono-512.png', 'aviso-96.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -16,7 +16,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Nexo', {
-    body: d.body || '', icon: 'icono-192.png', badge: 'icono-48.png', tag: d.tag || undefined, data: { url: d.url || './' },
+    body: d.body || '', icon: 'icono-192.png', badge: 'aviso-96.png', tag: d.tag || undefined, data: { url: d.url || './' },
   }));
 });
 self.addEventListener('notificationclick', e => {
