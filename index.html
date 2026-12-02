@@ -906,7 +906,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <h4>Contactos (para «llama a…» y «WhatsApp a…»)</h4>
   <ul class="lista" id="contactosLista"></ul>
   <div class="dos" style="grid-template-columns:1fr 1fr auto;align-items:end"><div class="campo"><label>Nombre</label><input id="ctNombre" placeholder="Mamá"></div><div class="campo"><label>Teléfono</label><input id="ctTel" type="tel" placeholder="612 345 678"></div><button class="btn" id="bCtAnadir" style="margin-bottom:12px">Añadir</button></div>
-  <div class="botones" style="margin-top:0"><button class="btn" id="bCtImportar">📱 Importar de los contactos del móvil</button></div>
+  <div class="botones" style="margin-top:0"><button class="btn" id="bCtImportar">📱 Elegir de los contactos del móvil</button><button class="btn" id="bCtVcf">📄 Importar archivo .vcf</button><input type="file" id="ctVcf" accept=".vcf,text/vcard,text/x-vcard" hidden></div>
+  <details><summary>¿Cómo saco el archivo .vcf?</summary><p>En la app <b>Contactos</b> de Android: menú (☰ o ⋮) → <b>Ajustes</b> o <b>Arreglar y gestionar</b> → <b>Exportar a archivo</b>. Se guarda un archivo <code>.vcf</code> en Descargas; luego pulsa «Importar archivo .vcf» y elígelo. Solo se guardan nombre y teléfono, en tu nota privada de GitHub.</p></details>
 
   <h4>Tiempo</h4>
   <p id="ubicTxt"></p>
@@ -1477,15 +1478,57 @@ function contactoDe(nombre){
 }
 function pintaContactos(){
   $('#contactosLista').innerHTML = [...db.contactos].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(c => `<li class="fila"><span class="txt"><b>${esc(c.nombre)}</b><small>${esc(c.tel)}</small></span><a class="mini" href="tel:${esc(c.tel)}">📞</a><a class="mini" href="https://wa.me/${esc(telNorm(c.tel))}" target="_blank" rel="noopener">WhatsApp</a><button class="x" data-borra-contacto="${esc(c.id)}" aria-label="Borrar">✕</button></li>`).join('') || '<div class="vacio">Sin contactos. Añádelos aquí, impórtalos del móvil o di «el teléfono de mamá es 612 345 678».</div>';
-  $('#bCtImportar').hidden = !('contacts' in navigator && 'ContactsManager' in window);
+
 }
 function guardaContacto(nombre, tel){
   const ya = db.contactos.find(c => P.sinTildes(c.nombre.toLowerCase()) === P.sinTildes(nombre.toLowerCase()));
   pon('contactos', {...(ya || {id:uid()}), nombre:Nombre(nombre.trim()), tel:String(tel).trim()});
 }
 $('#bCtAnadir').onclick = () => { const n = $('#ctNombre').value.trim(), t = $('#ctTel').value.trim(); if(!n || telNorm(t).length < 9){ toast('Pon nombre y un teléfono válido'); return; } guardaContacto(n, t); $('#ctNombre').value = ''; $('#ctTel').value = ''; pintaContactos(); };
+// Elegir contactos del móvil (Contact Picker: solo Chrome para Android, desde una página segura)
 $('#bCtImportar').onclick = async () => {
-  try{ const sel = await navigator.contacts.select(['name', 'tel'], {multiple:true}); let n = 0; for(const c of sel){ const nom = c.name?.[0], tel = c.tel?.[0]; if(nom && tel){ guardaContacto(nom, tel); n++; } } pintaContactos(); toast(n ? `Importados ${n} contacto${n > 1 ? 's' : ''}` : 'No se importó ninguno'); }catch{ toast('No se pudieron leer los contactos'); }
+  if(!('contacts' in navigator) || !navigator.contacts?.select){
+    tipoActual = 'consulta';
+    responde('Este navegador no deja elegir contactos del móvil (solo lo permite <b>Chrome para Android</b>). Usa «Importar archivo .vcf»: en la app Contactos, Exportar a archivo, y luego elígelo aquí.', false);
+    $('#dAjustes').close(); return;
+  }
+  try{
+    const disp = await navigator.contacts.getProperties?.() || ['name', 'tel'];
+    if(!disp.includes('tel')){ toast('Tu móvil no deja leer los teléfonos desde la web: usa el archivo .vcf'); return; }
+    const sel = await navigator.contacts.select(['name', 'tel'].filter(p => disp.includes(p)), {multiple:true});
+    let n = 0, sinTel = 0;
+    for(const c of sel || []){ const nom = (c.name || []).find(Boolean), tel = (c.tel || []).find(Boolean); if(nom && tel){ guardaContacto(nom, tel); n++; } else sinTel++; }
+    pintaContactos();
+    toast(n ? `Importado${n > 1 ? 's' : ''} ${n} contacto${n > 1 ? 's' : ''}${sinTel ? ` (${sinTel} sin teléfono)` : ''}` : sel?.length ? 'Los elegidos no tenían teléfono' : 'No elegiste ninguno');
+  }catch(e){ toast('No se pudo: ' + (e?.name === 'InvalidStateError' ? 'ya había una ventana de contactos abierta' : e?.name === 'SecurityError' ? 'el móvil no deja abrir los contactos desde aquí; usa el archivo .vcf' : (e?.message || e?.name || 'error desconocido'))); }
+};
+// Importar un archivo .vcf (vale en cualquier móvil y en el PC)
+function leeVcf(texto){
+  const out = [], tarjetas = texto.replace(/\r\n[ \t]/g, '').split(/BEGIN:VCARD/i).slice(1);
+  const dec = v => v.replace(/\\,/g, ',').replace(/\\;/g, ';').trim();
+  const qp = (v, params) => /QUOTED-PRINTABLE/i.test(params) ? decodeURIComponent(v.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, '%$1')) : v;
+  for(const t of tarjetas){
+    let nombre = '', tel = '', n = '';
+    for(const l of t.split(/\r?\n/)){
+      const m = /^(?:item\d+\.)?([A-Z-]+)((?:;[^:]*)?):(.*)$/i.exec(l); if(!m) continue;
+      const [, k, params, v] = m;
+      if(/^FN$/i.test(k) && !nombre) nombre = dec(qp(v, params));
+      if(/^N$/i.test(k) && !n) n = dec(qp(v, params)).split(';').filter(Boolean).reverse().join(' ');
+      if(/^TEL$/i.test(k) && (!tel || /CELL|MOBILE/i.test(params))) tel = v.trim();
+    }
+    if((nombre || n) && tel) out.push({nombre:nombre || n, tel});
+  }
+  return out;
+}
+$('#bCtVcf').onclick = () => $('#ctVcf').click();
+$('#ctVcf').onchange = async () => {
+  const f = $('#ctVcf').files?.[0]; if(!f) return;
+  try{
+    const lista2 = leeVcf(await f.text());
+    for(const c of lista2) guardaContacto(c.nombre, c.tel);
+    pintaContactos(); toast(lista2.length ? `Importados ${lista2.length} contactos con teléfono` : 'El archivo no tenía contactos con teléfono');
+  }catch(e){ toast('No pude leer el archivo: ' + (e?.message || 'formato raro')); }
+  $('#ctVcf').value = '';
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-borra-contacto]'); if(b){ quita('contactos', b.dataset.borraContacto); pintaContactos(); } });
 // para separar «mamá voy de camino» en nombre y mensaje hace falta el nombre exacto (o su alias)
