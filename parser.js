@@ -10,14 +10,30 @@
   const NUMRX = '(\\d{1,2}|una|uno|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)';
   const num = s => (s == null ? null : /^\d+$/.test(s) ? +s : NUM[s] ?? null);
 
+  // Por orden: gana la primera categoría con una palabra que encaje (lo específico va antes que lo general)
   const CATEGORIAS = {
-    Comida: ['supermercados', 'supermercado', 'alimentacion', 'restaurantes', 'hosteleria', 'cafeterias', 'ahorramas', 'bm supermercados', 'gadis', 'mas y mas', 'super', 'supermercado', 'mercadona', 'carrefour', 'lidl', 'aldi', 'dia', 'alcampo', 'eroski', 'comida', 'cena', 'almuerzo', 'desayuno', 'restaurante', 'bar', 'cafe', 'cafes', 'cafeteria', 'mcdonalds', 'burger king', 'telepizza', 'starbucks', 'consum', 'hipercor', 'menu', 'pizza', 'burger', 'hamburguesa', 'kebab', 'glovo', 'just eat', 'uber eats', 'panaderia', 'pan', 'fruta', 'carniceria', 'tapas', 'cerveza', 'cervezas', 'compra'],
-    Transporte: ['gasolineras', 'estaciones de servicio', 'carburantes', 'peajes', 'aparcamientos', 'transportes', 'bmw bank', 'leasing', 'renting', 'gasolina', 'gasoil', 'repsol', 'cepsa', 'galp', 'bp', 'shell', 'petronor', 'plenoil', 'ballenoil', 'gasolinera', 'diesel', 'combustible', 'repostar', 'taxi', 'uber', 'cabify', 'metro', 'bus', 'autobus', 'tren', 'renfe', 'parking', 'aparcamiento', 'peaje', 'itv', 'taller', 'coche', 'moto', 'vuelo', 'avion', 'billete'],
-    Casa: ['hipoteca', 'hipotecario', 'prestamo hipotecario', 'prestamo', 'suministros', 'telecomunicaciones', 'luz', 'agua', 'gas', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'movistar', 'vodafone', 'orange', 'digi', 'jazztel', 'pepephone', 'lowi', 'alquiler', 'hipoteca', 'internet', 'fibra', 'movil', 'telefono', 'comunidad', 'ikea', 'leroy', 'limpieza', 'muebles', 'seguro de hogar'],
-    Ocio: ['espectaculos', 'ocio', 'videojuegos', 'k4g', 'g2a', 'instant gaming', 'eneba', 'twitch', 'youtube', 'cine', 'juego', 'juegos', 'steam', 'playstation', 'xbox', 'nintendo', 'netflix', 'spotify', 'hbo', 'disney', 'prime', 'concierto', 'copas', 'copa', 'fiesta', 'discoteca', 'entradas', 'entrada', 'libro', 'libros', 'manga', 'viaje', 'hotel', 'escape room'],
-    Salud: ['farmacias', 'parafarmacia', 'clinica', 'hospital', 'farmacia', 'medico', 'medicinas', 'dentista', 'gimnasio', 'gym', 'fisio', 'optica', 'gafas', 'peluqueria', 'barberia'],
-    Ropa: ['ropa', 'zapatillas', 'zapatos', 'camiseta', 'pantalon', 'pantalones', 'chaqueta', 'abrigo', 'zara', 'primark', 'pull', 'bershka', 'decathlon'],
-    Compras: ['compras a distancia', 'grandes almacenes', 'el corte ingles', 'paypal', 'amazon', 'aliexpress', 'shein', 'temu', 'mediamarkt', 'regalo', 'regalos', 'electronica', 'cascos', 'cargador'],
+    Vivienda: ['hipoteca', 'hipotecario', 'prestamo hipotecario', 'alquiler', 'comunidad de propietarios', 'comunidad', 'inmobiliaria'],
+    'Préstamos': ['prestamo', 'financiacion', 'financiera', 'cofidis', 'cetelem', 'caixabank payments', 'consumer finance', 'santander consumer', 'credito', 'cuota', 'aplazado', 'bmw bank', 'leasing', 'renting'],
+    Seguros: ['seguro', 'seguros', 'mapfre', 'mutua', 'axa', 'allianz', 'linea directa', 'generali', 'zurich', 'sanitas', 'adeslas', 'asisa', 'dkv', 'reale', 'pelayo', 'verti'],
+    Suministros: ['suministros', 'telecomunicaciones', 'luz', 'agua', 'gas', 'electricidad', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'totalenergies', 'internet', 'fibra', 'telefonia', 'movistar', 'vodafone', 'orange', 'digi', 'jazztel', 'pepephone', 'lowi', 'simyo', 'masmovil', 'yoigo', 'canal de isabel'],
+    Suscripciones: ['netflix', 'spotify', 'hbo', 'hbo max', 'disney', 'prime video', 'amazon prime', 'youtube', 'icloud', 'apple com bill', 'google one', 'google storage', 'chatgpt', 'openai', 'dazn', 'movistar plus', 'filmin', 'crunchyroll', 'audible', 'kindle unlimited', 'game pass', 'playstation plus', 'nintendo online', 'patreon', 'suscripcion'],
+    Supermercado: ['supermercados', 'supermercado', 'alimentacion', 'mercadona', 'carrefour', 'lidl', 'aldi', 'alcampo', 'eroski', 'ahorramas', 'consum', 'hipercor', 'bm supermercados', 'gadis', 'mas y mas', 'bonpreu', 'condis', 'froiz', 'spar', 'coviran', 'fruteria', 'carniceria', 'panaderia', 'pescaderia'],
+    Restaurantes: ['restaurantes', 'restaurante', 'hosteleria', 'cafeterias', 'cafeteria', 'bares', 'bar', 'cafe', 'cafes', 'cena', 'comida', 'almuerzo', 'desayuno', 'menu', 'tapas', 'cerveza', 'cervezas', 'pizza', 'burger', 'hamburguesa', 'kebab', 'sushi', 'mcdonalds', 'burger king', 'telepizza', 'starbucks', 'kfc', 'goiko', 'vips', 'glovo', 'just eat', 'uber eats', 'deliveroo'],
+    Coche: ['gasolineras', 'estaciones de servicio', 'carburantes', 'peajes', 'aparcamientos', 'gasolina', 'gasoil', 'diesel', 'combustible', 'repostar', 'repsol', 'cepsa', 'galp', 'bp', 'shell', 'petronor', 'plenoil', 'ballenoil', 'gasolinera', 'parking', 'aparcamiento', 'peaje', 'itv', 'taller', 'neumaticos', 'norauto', 'midas', 'coche', 'moto', 'lavado'],
+    Transporte: ['transportes', 'taxi', 'uber', 'cabify', 'bolt', 'metro', 'bus', 'autobus', 'emt', 'tren', 'cercanias', 'renfe', 'abono transporte', 'bicimad', 'patinete'],
+    Viajes: ['hotel', 'hoteles', 'booking', 'airbnb', 'vuelo', 'avion', 'ryanair', 'vueling', 'iberia', 'air europa', 'easyjet', 'aeropuerto', 'viaje', 'hostal', 'edreams', 'alsa'],
+    Salud: ['farmacias', 'farmacia', 'parafarmacia', 'clinica', 'hospital', 'medico', 'medicinas', 'dentista', 'dental', 'fisio', 'fisioterapia', 'optica', 'gafas', 'psicologo', 'analisis'],
+    Deporte: ['gimnasio', 'gym', 'basic fit', 'basic-fit', 'mcfit', 'altafit', 'vivagym', 'decathlon', 'padel', 'deporte', 'deportes', 'piscina', 'crossfit'],
+    'Cuidado personal': ['peluqueria', 'barberia', 'barbero', 'estetica', 'perfumeria', 'druni', 'primor', 'sephora', 'manicura', 'cosmetica'],
+    'Tecnología': ['mediamarkt', 'media markt', 'pccomponentes', 'fnac', 'worten', 'apple store', 'electronica', 'informatica', 'xiaomi', 'cascos', 'cargador', 'ordenador'],
+    Ropa: ['ropa', 'zapatillas', 'zapatos', 'camiseta', 'pantalon', 'pantalones', 'chaqueta', 'abrigo', 'zara', 'primark', 'pull', 'bershka', 'stradivarius', 'massimo dutti', 'mango', 'springfield', 'jd sports', 'foot locker', 'nike', 'adidas', 'kiabi', 'shein'],
+    Compras: ['compras a distancia', 'grandes almacenes', 'el corte ingles', 'paypal', 'amazon', 'amzn', 'aliexpress', 'temu', 'ikea', 'leroy', 'bricomart', 'tienda'],
+    Ocio: ['espectaculos', 'ocio', 'videojuegos', 'k4g', 'g2a', 'instant gaming', 'eneba', 'twitch', 'cine', 'cines', 'juego', 'juegos', 'steam', 'playstation', 'xbox', 'nintendo', 'concierto', 'copas', 'copa', 'fiesta', 'discoteca', 'entradas', 'entrada', 'ticketmaster', 'libro', 'libros', 'manga', 'escape room', 'bolera', 'museo'],
+    Mascotas: ['veterinario', 'veterinaria', 'kiwoko', 'tiendanimal', 'mascota', 'perro', 'gato', 'pienso'],
+    'Educación': ['academia', 'curso', 'cursos', 'universidad', 'matricula', 'udemy', 'colegio', 'clases', 'formacion', 'papeleria'],
+    Regalos: ['regalo', 'regalos', 'floristeria', 'flores'],
+    'Bizum y personas': ['bizum'],
+    'Impuestos y comisiones': ['hacienda', 'aeat', 'agencia tributaria', 'ibi', 'impuesto', 'multa', 'dgt', 'tasa', 'comision', 'comisiones', 'ayuntamiento', 'seguridad social', 'notaria', 'gestoria'],
   };
   const PALABRAS_EVENTO = /\b(cita|reunion|quedada|quedo|quedamos|cumple|cumpleanos|evento|viaje|vuelo|partido|examen|dentista|medico|medica|entrevista|boda|concierto|cena con|comida con|clase|curso|vacaciones)\b/;
 

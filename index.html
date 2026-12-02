@@ -294,7 +294,7 @@ body[data-tab=agenda] .cal button{aspect-ratio:2.1}
 .presu.pasado i{background:linear-gradient(90deg,var(--warn),var(--mal))}
 .presuTxt{font-size:12.5px;color:var(--dim);margin-bottom:10px}
 .cats{display:grid;gap:9px;margin-bottom:6px}
-.cat{display:grid;grid-template-columns:minmax(0,100px) minmax(40px,1fr) auto;align-items:center;gap:12px;font-size:13.5px}
+.cat{display:grid;grid-template-columns:minmax(0,150px) minmax(40px,1fr) auto;align-items:center;gap:12px;font-size:13.5px}
 .cat>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cat .b{height:8px;border-radius:99px;background:rgba(110,160,255,.08);overflow:hidden}
 .cat .b i{display:block;height:100%;background:linear-gradient(90deg,#ff9f43,var(--warn));border-radius:99px}
@@ -347,6 +347,17 @@ body[data-tab=inicio] #pHabitos .dias7{display:none}
 .nuevoHab input{flex:1;min-width:0;background:#050f24;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;outline:0}
 .nuevoHab input:focus{border-color:var(--azul)}
 .nuevoHab .btn{padding:7px 14px}
+/* categorías y cuentas */
+.cico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:16px}
+.cta{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid;white-space:nowrap;flex:none}
+.fila.mov .txt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fila.mov{box-shadow:inset 3px 0 0 var(--cc,transparent);border-radius:4px 12px 12px 4px}
+.filtroC{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.filtroC button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(16,30,62,.5);border-radius:99px;padding:4px 11px;font-size:12.5px;color:var(--dim)}
+.filtroC button i{width:8px;height:8px;border-radius:50%}
+.filtroC button.act{color:#fff;border-color:var(--cc,var(--azul));background:color-mix(in srgb,var(--cc,#2a6bff) 22%,transparent)}
+.dotc{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.cat .ci{margin-right:6px}
 /* previsión y fijos */
 .prevSig{border-radius:14px;padding:14px 16px;background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(42,107,255,.12));border:1px solid rgba(167,139,250,.3);margin-bottom:10px}
 .prevSig small{color:#cdbfff;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
@@ -671,7 +682,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
       <div id="semanaG" class="presuTxt"></div>
       <div class="colsG">
         <div><div class="sub">Por categoría</div><div class="cats" id="cats"></div></div>
-        <div><div class="sub">Movimientos</div><ul class="lista movs" id="movs"></ul></div>
+        <div><div class="sub">Movimientos</div><div class="filtroC" id="filtroC"></div><ul class="lista movs" id="movs"></ul></div>
       </div>
     </section>
 
@@ -1002,7 +1013,7 @@ function pintaCuentas(){
   }
   el.innerHTML = `<div class="sub">Cuentas <span class="etq" style="margin-left:auto" title="Se actualiza 4 veces al día">${esc(haceCuanto(new Date(banco.at).getTime()))}</span></div>
     ${[...new Set(avisos)].map(a => `<div class="aviso">${a}</div>`).join('')}
-    <ul class="lista">${banco.cuentas.map(c => `<li class="fila"><span class="txt"><b>${esc(c.nombre)}${c.iban4 ? ' ····' + esc(c.iban4) : ''}</b><small>${esc(c.banco || '')}${c.error === 'limite' ? ' · el banco limitó la consulta, se reintenta luego' : ''}</small></span><span class="imp ${c.saldo < 0 ? 'neg' : ''}" style="font:700 16px Orbitron,sans-serif">${c.saldo == null ? '—' : esc(c.moneda === 'EUR' ? eur(c.saldo) : c.saldo + ' ' + c.moneda)}</span></li>`).join('')}
+    <ul class="lista">${banco.cuentas.map(c => `<li class="fila"><span class="txt"><b><i class="dotc" style="background:${COLOR_BANCO[c.banco] || '#4c9bff'};box-shadow:0 0 8px ${COLOR_BANCO[c.banco] || '#4c9bff'}"></i>${esc(c.nombre)}${c.iban4 ? ' ····' + esc(c.iban4) : ''}</b><small>${esc(c.banco || '')}${c.error === 'limite' ? ' · el banco limitó la consulta, se reintenta luego' : ''}</small></span><span class="imp ${c.saldo < 0 ? 'neg' : ''}" style="font:700 16px Orbitron,sans-serif">${c.saldo == null ? '—' : esc(c.moneda === 'EUR' ? eur(c.saldo) : c.saldo + ' ' + c.moneda)}</span></li>`).join('')}
     ${banco.cuentas.length > 1 ? `<li class="fila"><span class="txt"><b>Total</b></span><span class="imp" style="font:700 16px Orbitron,sans-serif;color:var(--cyan)">${esc(eur(total))}</span></li>` : ''}</ul>`;
 }
 
@@ -1257,6 +1268,43 @@ function pintaHabitos(){
   }).join('') || '<div class="vacio">Di «nuevo hábito entrenar» y luego «he entrenado» cada día.</div>';
 }
 
+/* ================= categorías y cuentas ================= */
+const CAT_ESTILO = {Vivienda:['🏠', '#60a5fa'], 'Préstamos':['🏦', '#f472b6'], Seguros:['🛡️', '#34d399'], Suministros:['💡', '#facc15'], Suscripciones:['📺', '#e879f9'],
+  Supermercado:['🛒', '#4ade80'], Restaurantes:['🍽️', '#fb923c'], Coche:['🚗', '#38bdf8'], Transporte:['🚇', '#22d3ee'], Viajes:['✈️', '#a78bfa'], Salud:['💊', '#f87171'],
+  Deporte:['🏋️', '#2dd4bf'], 'Cuidado personal':['💈', '#f9a8d4'], 'Tecnología':['💻', '#818cf8'], Ropa:['👕', '#c084fc'], Compras:['🛍️', '#fbbf24'], Ocio:['🎮', '#f97316'],
+  Mascotas:['🐾', '#a3e635'], 'Educación':['🎓', '#93c5fd'], Regalos:['🎁', '#fb7185'], 'Bizum y personas':['👥', '#5eead4'], 'Impuestos y comisiones':['🧾', '#94a3b8'], Otros:['📦', '#9ca3af'], Ingreso:['💰', '#3ee6a0']};
+const catEst = c => CAT_ESTILO[c] || CAT_ESTILO.Otros;
+const COLOR_BANCO = {BBVA:'#2f7bff', Revolut:'#b07cff', ING:'#ff7a1a', Santander:'#ec0000', CaixaBank:'#00a0df', Sabadell:'#00a5d9', Openbank:'#ff3b5c'};
+let mapaMovs = null, mapaMovsDe = null;
+function movDe(g){
+  if(mapaMovsDe !== banco){ mapaMovs = new Map((banco?.movs || []).map(m => [m.id, m])); mapaMovsDe = banco; }
+  return mapaMovs.get(g.id) || (g.eb && mapaMovs.get(g.eb)) || null;
+}
+// De qué cuenta viene un gasto, con su color
+function cuentaDe(g){
+  const m = movDe(g);
+  if(m){ const c = banco.cuentas?.find(x => x.id === m.c), n = c?.banco || 'Banco'; return {id:m.c, nombre:n + (c?.iban4 ? ' ····' + c.iban4 : ''), corto:n, color:COLOR_BANCO[n] || '#4c9bff'}; }
+  if(g.auto === true) return {id:'movil', nombre:'Aviso del móvil', corto:'Móvil', color:'#94a3b8'};
+  if(g.previsto) return {id:'previsto', nombre:'Pago previsto', corto:'Previsto', color:'#ffb547'};
+  return {id:'manual', nombre:'Apuntado por ti', corto:'Tú', color:'#64748b'};
+}
+// Las categorías cambiaron (2026-12): se reclasifica lo que no hayas tocado a mano
+function recategoriza(){
+  if(lsGet('nexo.catv') === '2') return;
+  const viejas = {Comida:'Supermercado', Casa:'Vivienda', Transporte:'Transporte'};
+  let n = 0;
+  for(const g of db.gastos){
+    if(g.ingreso || g.editado) continue;
+    const m = movDe(g), texto = P.sinTildes((g.concepto + ' ' + (m?.txt || g.txt || '')).toLowerCase());
+    let c = P.categoria(texto);
+    if(c === 'Otros' && viejas[g.categoria]) c = viejas[g.categoria];
+    if(c !== g.categoria){ g.categoria = c; g.t = Date.now(); n++; }
+  }
+  lsSet('nexo.catv', '2');
+  if(n) guarda();
+}
+let filtroCuenta = '';
+
 /* ================= gastos fijos y previsión ================= */
 const mediana = a => { const o = [...a].sort((x, y) => x - y), n = o.length; return !n ? 0 : n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2; };
 // «Netflix International» y «Netflix» → misma clave; se ignoran números y signos
@@ -1344,7 +1392,7 @@ function detalleGasto(o){
   return `<div class="detalle">
     <div class="detImp ${o.ingreso ? 'pos' : 'neg'}">${o.ingreso ? '+' : '−'}${esc(eur(o.importe))}</div>
     <div class="detCon">${esc(o.concepto)}</div>
-    <div class="detMeta"><span class="etq">${esc(Nombre(fDiaLargo.format(deISO(o.fecha))))}</span><span class="etq">${esc(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')}</span><span class="etq auto">${esc(origen)}</span>${o.editado ? '<span class="etq">editado</span>' : ''}${o.previsto && o.fecha > hoyISO() ? '<span class="etq hoy">previsto: aún no se ha cobrado</span>' : ''}</div>
+    <div class="detMeta"><span class="etq">${esc(Nombre(fDiaLargo.format(deISO(o.fecha))))}</span><span class="etq">${catEst(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')[0]} ${esc(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')}</span><span class="cta" style="color:${cuentaDe(o).color};border-color:${cuentaDe(o).color}66;background:${cuentaDe(o).color}1a">${esc(origen)}</span>${o.editado ? '<span class="etq">editado</span>' : ''}${o.previsto && o.fecha > hoyISO() ? '<span class="etq hoy">previsto: aún no se ha cobrado</span>' : ''}</div>
     ${m || o.txt ? `<div class="detTxt"><small>Texto original${m ? ' del banco' : ''}</small>${esc(m ? m.txt : o.txt)}</div>` : ''}
     ${fijo ? `<div class="detFijo">🔁 Gasto fijo: ${fijo.variable ? '≈' : ''}${esc(eur(fijo.importe))} al mes, hacia el día ${fijo.dia}. ${fijo.cobrado ? 'Este mes ya está cobrado; el próximo' : 'Próximo cargo'}: ${esc(nombreDia(fijo.proximo))}.</div>` : ''}
     ${iguales.length ? `<div class="sub">Cargos anteriores iguales</div><div class="hist">${iguales.map(g => `<span><b>${esc(eur(g.importe))}</b>${esc(corto(g.fecha))}</span>`).join('')}</div>` : ''}
@@ -1624,11 +1672,16 @@ function pintaGastos(){
   const porCat = {};
   for(const g of gas) porCat[g.categoria || 'Otros'] = (porCat[g.categoria || 'Otros'] || 0) + g.importe;
   const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]), max = cats[0]?.[1] || 1;
-  $('#cats').innerHTML = cats.map(([c, v]) => `<div class="cat"><span>${esc(c)}</span><span class="b"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span><em>${esc(eur(v))}</em></div>`).join('') || '<div class="vacio">Sin gastos este mes.</div>';
-  $('#movs').innerHTML = movs.map(g => `<li class="fila" data-gasto="${esc(g.id)}">
-    <span class="txt"><b>${esc(g.concepto)}</b><small>${esc(Nombre(nombreDia(g.fecha)))} · ${esc(g.ingreso ? 'Ingreso' : g.categoria || 'Otros')}</small></span>
-    ${g.auto ? '<span class="etq auto">auto</span>' : ''}<span class="imp ${g.ingreso ? 'pos' : 'neg'}">${g.ingreso ? '+' : '−'}${esc(eur(g.importe))}</span>
-    <button class="x" data-borra aria-label="Borrar">✕</button></li>`).join('') || '<div class="vacio">Escribe «12 cena» o «gasolina 50 €».</div>';
+  $('#cats').innerHTML = cats.map(([c, v]) => `<div class="cat"><span><span class="ci">${catEst(c)[0]}</span>${esc(c)}</span><span class="b"><i style="width:${(v / max * 100).toFixed(1)}%;background:${catEst(c)[1]};box-shadow:0 0 8px ${catEst(c)[1]}66"></i></span><em>${esc(eur(v))}</em></div>`).join('') || '<div class="vacio">Sin gastos este mes.</div>';
+  const cuentasMes = new Map(); for(const g of movs){ const c = cuentaDe(g); if(!cuentasMes.has(c.id)) cuentasMes.set(c.id, c); }
+  if(filtroCuenta && !cuentasMes.has(filtroCuenta)) filtroCuenta = '';
+  $('#filtroC').innerHTML = cuentasMes.size > 1 ? `<button class="${filtroCuenta ? '' : 'act'}" data-filtro="">Todas</button>` + [...cuentasMes.values()].map(c => `<button class="${filtroCuenta === c.id ? 'act' : ''}" data-filtro="${esc(c.id)}" style="--cc:${c.color}"><i style="background:${c.color}"></i>${esc(c.corto)}</button>`).join('') : '';
+  const visibles = filtroCuenta ? movs.filter(g => cuentaDe(g).id === filtroCuenta) : movs;
+  $('#movs').innerHTML = visibles.map(g => { const c = cuentaDe(g), cat = g.ingreso ? 'Ingreso' : g.categoria || 'Otros', [ico, col] = catEst(cat); return `<li class="fila mov" data-gasto="${esc(g.id)}" style="--cc:${c.color}" title="${esc(c.nombre)}">
+    <span class="cico" style="background:${col}22;color:${col}">${ico}</span>
+    <span class="txt"><b>${esc(g.concepto)}</b><small>${esc(Nombre(nombreDia(g.fecha)))} · ${esc(cat)}</small></span>
+    <span class="cta" style="color:${c.color};border-color:${c.color}66;background:${c.color}1a">${esc(c.corto)}</span><span class="imp ${g.ingreso ? 'pos' : 'neg'}">${g.ingreso ? '+' : '−'}${esc(eur(g.importe))}</span>
+    <button class="x" data-borra aria-label="Borrar">✕</button></li>`; }).join('') || '<div class="vacio">Escribe «12 cena» o «gasolina 50 €».</div>';
 }
 function pintaNotas(){
   const ns = [...db.notas].sort((a, b) => (b.creada || b.t) - (a.creada || a.t));
@@ -1981,6 +2034,7 @@ document.addEventListener('click', e => {
   }
   const fc = t.closest('[data-compra]');
   if(fc){ const c = db.compra.find(x => x.id === fc.dataset.compra); if(c){ c.hecha = !c.hecha; pon('compra', c); pintaTareas(); } return; }
+  const fc2 = t.closest('[data-filtro]'); if(fc2){ filtroCuenta = fc2.dataset.filtro; pintaGastos(); return; }
   const fg = t.closest('[data-gasto]');
   if(fg){
     const g = db.gastos.find(x => x.id === fg.dataset.gasto); if(!g) return;
@@ -2171,7 +2225,7 @@ document.addEventListener('pointerdown', e => {
 }, true);
 
 /* ================= arranque ================= */
-pinta(); medirMando();
+recategoriza(); pinta(); medirMando();
 setInterval(() => { pintaReloj(); }, 5000);
 setInterval(() => { pintaResumen(); pintaHoy(); pintaTiempo(); pintaActividad(); }, 60000);
 cargaTiempo(); actualizaUbicacion();
