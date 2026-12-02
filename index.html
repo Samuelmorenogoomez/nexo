@@ -1453,10 +1453,36 @@ function edad(nac){
   return m < 12 ? `${m} mes${m === 1 ? '' : 'es'}` : `${Math.floor(m / 12)} año${Math.floor(m / 12) === 1 ? '' : 's'}`;
 }
 // gastos de una ficha: su categoría (si es la única de su tipo) o las palabras que le pongas («Venon», «BMW»…)
+// Gastos de una ficha. Si el gasto está etiquetado con fichas, cuenta solo en esas y repartido a partes
+// iguales (30 € de pienso para 3 gatos = 10 € en cada uno). Si no, se asigna por categoría o palabras.
 function gastosFicha(f){
   const pal = [...String(f.palabras || '').split(','), f.clase === 'mascota' ? f.nombre : ''].map(x => P.sinTildes(x.trim().toLowerCase())).filter(x => x.length > 2);
   const unica = db.fichas.filter(x => x.clase === f.clase).length === 1, desde = sumaD(hoyISO(), -365);
-  return db.gastos.filter(g => !g.ingreso && esReal(g) && g.fecha >= desde && ((unica && CATS_FICHA[f.clase].includes(g.categoria)) || pal.some(p => P.sinTildes(String(g.concepto + ' ' + (g.txt || '')).toLowerCase()).includes(p))));
+  return db.gastos.filter(g => !g.ingreso && esReal(g) && g.fecha >= desde).map(g => {
+    const fx = (g.fichas || []).filter(id => db.fichas.some(x => x.id === id));
+    if(fx.length) return fx.includes(f.id) ? {...g, parte:g.importe / fx.length, entre:fx.length} : null;
+    const auto = (unica && CATS_FICHA[f.clase].includes(g.categoria)) || pal.some(p => P.sinTildes(String(g.concepto + ' ' + (g.txt || '')).toLowerCase()).includes(p));
+    return auto ? {...g, parte:g.importe, entre:1} : null;
+  }).filter(Boolean);
+}
+// «Los 3 gatos», «🐱 Mía», «🚗 BMW y 🏍️ Yamaha»…
+function etiquetaFichas(g){
+  const fx = db.fichas.filter(f => (g.fichas || []).includes(f.id));
+  if(!fx.length) return '';
+  const grupo = (lista, nombre) => lista.length > 1 && fx.length === lista.length && fx.every(f => lista.includes(f)) ? nombre : null;
+  const gatos = db.fichas.filter(f => f.clase === 'mascota' && f.especie === 'Gato'), perros = db.fichas.filter(f => f.clase === 'mascota' && f.especie === 'Perro'), masc = db.fichas.filter(f => f.clase === 'mascota');
+  return grupo(gatos, `🐱 Los ${gatos.length} gatos`) || grupo(perros, `🐶 Los ${perros.length} perros`) || grupo(masc, `🐾 Todas las mascotas`) || fx.slice(0, 2).map(f => iconoFicha(f) + ' ' + f.nombre).join(' y ') + (fx.length > 2 ? ` y ${fx.length - 2} más` : '');
+}
+// fichas a las que se refiere un texto: por nombre («Mía»), o por grupo («los gatos», «la moto», «la casa»)
+function fichasDeTexto(txt){
+  const t = P.sinTildes(String(txt).toLowerCase()), escRx = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const porNombre = db.fichas.filter(f => f.nombre && new RegExp('\\b' + escRx(P.sinTildes(f.nombre.toLowerCase())) + '\\b').test(t));
+  if(porNombre.length) return porNombre.map(f => f.id);
+  const grupos = [[/\bgat[oa]s\b/, f => f.clase === 'mascota' && f.especie === 'Gato'], [/\bperr[oa]s\b/, f => f.clase === 'mascota' && f.especie === 'Perro'], [/\bmascotas\b/, f => f.clase === 'mascota'],
+    [/\bgat[oa]\b/, f => f.clase === 'mascota' && f.especie === 'Gato'], [/\bperr[oa]\b/, f => f.clase === 'mascota' && f.especie === 'Perro'],
+    [/\bmoto\b/, f => f.clase === 'coche' && f.tipoV === 'Moto'], [/\bcoche\b/, f => f.clase === 'coche' && f.tipoV !== 'Moto'], [/\b(casa|piso|hogar)\b/, f => f.clase === 'casa']];
+  for(const [rx, fn] of grupos) if(rx.test(t)){ const l = db.fichas.filter(fn); if(l.length && (/s\\b/.test(rx.source) || l.length === 1 || /mascotas|casa/.test(rx.source))) return l.map(f => f.id); }
+  return [];
 }
 function estadoCuidado(c){
   if(!c.proxima) return '<span class="etq ok">hecho</span>';
@@ -1483,7 +1509,7 @@ function pintaFichas(){
     const datos = CAMPOS_FICHA[f.clase].filter(([k]) => k !== 'palabras' && k !== 'especie' && k !== 'tipoV' && f[k]).map(([k, lab]) => `<span>${esc(lab.replace(/ \(.*\)$/, ''))}</span><b>${esc(k === 'nacimiento' ? corto(f[k]) + ' · ' + edad(f[k]) : k === 'km' ? Number(f[k]).toLocaleString('es-ES') + ' km' : f[k])}</b>`).join('');
     const sub = f.clase === 'mascota' ? [f.especie, f.raza, edad(f.nacimiento)].filter(Boolean).join(' · ') : f.clase === 'coche' ? [f.tipoV || 'Coche', f.modelo, f.matricula].filter(Boolean).join(' · ') : f.direccion || '';
     const cuidados = [...(f.cuidados || [])].sort((a, b) => (a.proxima || '9').localeCompare(b.proxima || '9'));
-    const pesos = (f.pesos || []).slice(-12), gs = gastosFicha(f), tot = gs.reduce((t, g) => t + g.importe, 0);
+    const pesos = (f.pesos || []).slice(-12), gs = gastosFicha(f), tot = gs.reduce((t, g) => t + g.parte, 0);
     let graf = '';
     if(pesos.length > 1){ const mn = Math.min(...pesos.map(p => p.kg)), mx = Math.max(...pesos.map(p => p.kg)), r = mx - mn || 1; graf = `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="#5ee7ff" stroke-width="2" vector-effect="non-scaling-stroke" points="${pesos.map((p, i) => (i / (pesos.length - 1) * 100).toFixed(1) + ',' + (27 - (p.kg - mn) / r * 24).toFixed(1)).join(' ')}"/></svg>`; }
     const prox = cuidados.find(c => c.proxima);
@@ -1498,7 +1524,7 @@ function pintaFichas(){
       ${cuidados.length ? cuidados.map(c => `<div class="cui"><span class="txt">${esc(c.nombre)}<small>${c.cada ? 'cada ' + (c.cada === 12 ? 'año' : c.cada === 1 ? 'mes' : c.cada + ' meses') : 'una vez'}${c.ultima ? ' · última: ' + esc(corto(c.ultima)) : ''}</small></span>${estadoCuidado(c)}${c.proxima ? `<button class="mini" data-cuidado="${esc(c.id)}">Hecho</button>` : ''}</div>`).join('') : `<div class="vacio">Añade vacunas, revisiones o vencimientos con «Editar».</div>`}
       ${f.clase === 'mascota' ? `<div class="sub">Peso</div>${pesos.length ? `<div class="pesos"><b>${esc(String(pesos[pesos.length - 1].kg).replace('.', ','))} kg</b>${graf}<small style="color:var(--dim)">${esc(corto(pesos[pesos.length - 1].fecha))}</small></div>` : `<div class="vacio">Di «${esc(f.nombre)} pesa 4,2 kilos».</div>`}` : ''}
       <div class="sub">Gastos del último año</div>
-      ${gs.length ? `<div style="font-size:13px"><b style="font:600 18px Sora,sans-serif;color:var(--warn)">${esc(eur0(tot))}</b> <span style="color:var(--dim)">· unos ${esc(eur0(tot / 12))} al mes</span></div><ul class="lista">${gs.sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 3).map(g => `<li class="fila" data-gasto="${esc(g.id)}"><span class="txt"><b>${esc(g.concepto)}</b><small>${esc(corto(g.fecha))}</small></span><span class="imp neg">−${esc(eur(g.importe))}</span></li>`).join('')}</ul>` : '<div class="vacio">Sin gastos asociados todavía.</div>'}
+      ${gs.length ? `<div style="font-size:13px"><b style="font:600 18px Sora,sans-serif;color:var(--warn)">${esc(eur0(tot))}</b> <span style="color:var(--dim)">· unos ${esc(eur0(tot / 12))} al mes</span></div><ul class="lista">${gs.sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 3).map(g => `<li class="fila" data-gasto="${esc(g.id)}"><span class="txt"><b>${esc(g.concepto)}</b><small>${esc(corto(g.fecha))}${g.entre > 1 ? ` · ${esc(eur(g.importe))} compartido entre ${g.entre}` : ''}</small></span><span class="imp neg">−${esc(eur(g.parte))}</span></li>`).join('')}</ul>` : '<div class="vacio">Sin gastos asociados todavía.</div>'}
       ${f.notas ? `<div class="sub">Notas</div><div style="font-size:13.5px;white-space:pre-wrap">${esc(f.notas)}</div>` : ''}
       </div>
     </div>`;
@@ -1641,7 +1667,7 @@ function detalleGasto(o){
   return `<div class="detalle">
     <div class="detImp ${o.ingreso ? 'pos' : 'neg'}">${o.ingreso ? '+' : '−'}${esc(eur(o.importe))}</div>
     <div class="detCon">${esc(o.concepto)}</div>
-    <div class="detMeta"><span class="etq">${esc(Nombre(fDiaLargo.format(deISO(o.fecha))))}</span><span class="etq">${catEst(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')[0]} ${esc(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')}</span><span class="cta" style="color:${cuentaDe(o).color};border-color:${cuentaDe(o).color}66;background:${cuentaDe(o).color}1a">${esc(origen)}</span>${o.editado ? '<span class="etq">editado</span>' : ''}${o.previsto && o.fecha > hoyISO() ? '<span class="etq hoy">previsto: aún no se ha cobrado</span>' : ''}</div>
+    <div class="detMeta"><span class="etq">${esc(Nombre(fDiaLargo.format(deISO(o.fecha))))}</span><span class="etq">${catEst(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')[0]} ${esc(o.ingreso ? 'Ingreso' : o.categoria || 'Otros')}</span><span class="cta" style="color:${cuentaDe(o).color};border-color:${cuentaDe(o).color}66;background:${cuentaDe(o).color}1a">${esc(origen)}</span>${o.editado ? '<span class="etq">editado</span>' : ''}${o.previsto && o.fecha > hoyISO() ? '<span class="etq hoy">previsto: aún no se ha cobrado</span>' : ''}${(o.fichas || []).length ? '<span class="etq">' + esc(etiquetaFichas(o)) + ((o.fichas || []).length > 1 ? ' · ' + esc(eur(o.importe / o.fichas.length)) + ' cada uno' : '') + '</span>' : ''}</div>
     ${m || o.txt ? `<div class="detTxt"><small>Texto original${m ? ' del banco' : ''}</small>${esc(m ? m.txt : o.txt)}</div>` : ''}
     ${fijo ? `<div class="detFijo">🔁 Gasto fijo: ${fijo.variable ? '≈' : ''}${esc(eur(fijo.importe))} al mes, hacia el día ${fijo.dia}. ${fijo.cobrado ? 'Este mes ya está cobrado; el próximo' : 'Próximo cargo'}: ${esc(nombreDia(fijo.proximo))}.</div>` : ''}
     ${iguales.length ? `<div class="sub">Cargos anteriores iguales</div><div class="hist">${iguales.map(g => `<span><b>${esc(eur(g.importe))}</b>${esc(corto(g.fecha))}</span>`).join('')}</div>` : ''}
@@ -1965,7 +1991,7 @@ function pintaGastos(){
   $('#filtroCatTxt').innerHTML = filtroCat ? `${catEst(filtroCat)[0]} ${esc(filtroCat)} <button class="mini" data-cat="">Quitar filtro</button>` : '';
   $('#movs').innerHTML = visibles.map(g => { const c = cuentaDe(g), cat = g.ingreso ? 'Ingreso' : g.categoria || 'Otros', [ico, col] = catEst(cat); return `<li class="fila mov" data-gasto="${esc(g.id)}" style="--cc:${c.color}" title="${esc(c.nombre)}">
     <span class="cico" style="background:${col}22;color:${col}">${ico}</span>
-    <span class="txt"><b>${esc(g.concepto)}</b><small>${esc(Nombre(nombreDia(g.fecha)))} · ${esc(cat)}</small></span>
+    <span class="txt"><b>${esc(g.concepto)}</b><small>${esc(Nombre(nombreDia(g.fecha)))} · ${esc(cat)}${(g.fichas || []).length ? ' · ' + esc(etiquetaFichas(g)) : ''}</small></span>
     <span class="cta" style="color:${c.color};border-color:${c.color}66;background:${c.color}1a">${esc(c.corto)}</span><span class="imp ${g.ingreso ? 'pos' : 'neg'}">${g.ingreso ? '+' : '−'}${esc(eur(g.importe))}</span>
     <button class="x" data-borra aria-label="Borrar">✕</button></li>`; }).join('') || '<div class="vacio">Escribe «12 cena» o «gasolina 50 €».</div>';
 }
@@ -2164,8 +2190,8 @@ async function ejecuta(a, voz, permiso){
       break;
     }
     case 'gasto': case 'ingreso': {
-      const futuro = a.fecha > h;
-      const g = {id:uid(), importe:a.importe, concepto:a.concepto, categoria:a.tipo === 'ingreso' ? 'Ingreso' : a.categoria, ingreso:a.tipo === 'ingreso', fecha:a.fecha, cuando:Date.now(), ...(futuro ? {previsto:true} : {})};
+      const futuro = a.fecha > h, fx = a.tipo === 'gasto' ? fichasDeTexto(a.concepto) : [];
+      const g = {id:uid(), importe:a.importe, concepto:a.concepto, categoria:a.tipo === 'ingreso' ? 'Ingreso' : a.categoria, ingreso:a.tipo === 'ingreso', fecha:a.fecha, cuando:Date.now(), ...(futuro ? {previsto:true} : {}), ...(fx.length ? {fichas:fx} : {})};
       pon('gastos', g); pila.push({desc:`${a.tipo} de ${eur(a.importe)}`, fn:() => quita('gastos', g.id)}); pinta();
       if(futuro){
         const nomMes = new Intl.DateTimeFormat('es-ES', {month:'long'}).format(deISO(a.fecha));
@@ -2177,7 +2203,7 @@ async function ejecuta(a, voz, permiso){
       const pr = +db.ajustes.presupuesto || 0;
       responde(conDeshacer(a.tipo === 'ingreso'
         ? `Ingreso de <b>${esc(eur(a.importe))}</b> · ${esc(a.concepto)}.`
-        : `Gasto de <b>${esc(eur(a.importe))}</b> en ${esc(a.concepto)} (${esc(a.categoria)}). Este mes llevas ${esc(eur(mes))}${pr ? ' de ' + esc(eur0(pr)) : ''}.${persona() === 'asistente' && pr ? (mes > pr ? ' Ya hemos pasado el presupuesto: yo levantaría el pie del acelerador.' : mes > pr * .8 ? ' Vamos por más del 80 % del presupuesto; me permito sugerir algo de contención.' : '') : ''}`), voz,
+        : `Gasto de <b>${esc(eur(a.importe))}</b> en ${esc(a.concepto)} (${esc(a.categoria)})${g.fichas ? ' · ' + esc(etiquetaFichas(g)) + (g.fichas.length > 1 ? ` (${esc(eur(a.importe / g.fichas.length))} cada uno)` : '') : ''}. Este mes llevas ${esc(eur(mes))}${pr ? ' de ' + esc(eur0(pr)) : ''}.${persona() === 'asistente' && pr ? (mes > pr ? ' Ya hemos pasado el presupuesto: yo levantaría el pie del acelerador.' : mes > pr * .8 ? ' Vamos por más del 80 % del presupuesto; me permito sugerir algo de contención.' : '') : ''}`), voz,
         a.tipo === 'ingreso' ? `Ingreso de ${a.importe} euros apuntado.` : `Apuntado. Este mes llevas ${Math.round(mes)} euros.`);
       break;
     }
@@ -2583,13 +2609,28 @@ $('#pGoogle').onclick = () => !gConfig() ? abreAjustes() : !gValido() ? renuevaG
 function renuevaG(){ pideToken().then(gRefresca).catch(e => toast(e.message)); }
 
 /* editar */
+// casillas de fichas para un gasto, con atajos («Los 3 gatos», «Todas las mascotas»)
+function campoFichas(o){
+  const sel = new Set(o.fichas || []), orden = {mascota:0, coche:1, casa:2};
+  const fichas = [...db.fichas].sort((a, b) => orden[a.clase] - orden[b.clase] || a.nombre.localeCompare(b.nombre));
+  const gatos = fichas.filter(f => f.clase === 'mascota' && f.especie === 'Gato'), perros = fichas.filter(f => f.clase === 'mascota' && f.especie === 'Perro'), masc = fichas.filter(f => f.clase === 'mascota');
+  const atajos = [gatos.length > 1 && [`🐱 Los ${gatos.length} gatos`, gatos], perros.length > 1 && [`🐶 Los ${perros.length} perros`, perros], masc.length > 1 && (masc.length !== gatos.length && masc.length !== perros.length) && ['🐾 Todas las mascotas', masc]].filter(Boolean);
+  return `<div class="campo"><label>¿Para qué ficha? (si marcas varias, se reparte a partes iguales)</label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${atajos.map(([lab, l]) => `<button type="button" class="mini" data-marca-fichas="${l.map(f => f.id).join(',')}">${esc(lab)}</button>`).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">${fichas.map(f => `<label style="display:flex;align-items:center;gap:5px;font-size:14px"><input type="checkbox" name="fx_${esc(f.id)}" ${sel.has(f.id) ? 'checked' : ''}>${iconoFicha(f)} ${esc(f.nombre)}</label>`).join('')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-marca-fichas]'); if(!b) return;
+  const ids = b.dataset.marcaFichas.split(','), cajas = ids.map(id => $('#fEditar [name="fx_' + id + '"]')).filter(Boolean), todas = cajas.every(c => c.checked);
+  cajas.forEach(c => c.checked = !todas);
+});
 function editar(tipo, o){
   const f = $('#fEditar');
   const campo = (lab, html) => `<div class="campo"><label>${lab}</label>${html}</div>`;
   const inp = (n, v, t = 'text', extra = '') => `<input name="${n}" type="${t}" value="${esc(v ?? '')}" ${extra}>`;
   let html = '';
   if(tipo === 'tarea') html = `<h3>Tarea</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Hora', inp('hora', o.hora, 'time'))}</div>`;
-  if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso ? '' : campo('¿Contar en la previsión?', `<select name="extra"><option value="auto">Que lo decida Nexo${esExtra(o, new Set(fijosDetectados().map(f => f.key))) ? ' (ahora: extraordinario)' : ' (ahora: normal)'}</option><option value="no" ${o.extra === false ? 'selected' : ''}>Sí, es un gasto normal</option><option value="si" ${o.extra === true ? 'selected' : ''}>No, es extraordinario</option></select>`)}${o.ingreso ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
+  if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso || !db.fichas.length ? '' : campoFichas(o)}${o.ingreso ? '' : campo('¿Contar en la previsión?', `<select name="extra"><option value="auto">Que lo decida Nexo${esExtra(o, new Set(fijosDetectados().map(f => f.key))) ? ' (ahora: extraordinario)' : ' (ahora: normal)'}</option><option value="no" ${o.extra === false ? 'selected' : ''}>Sí, es un gasto normal</option><option value="si" ${o.extra === true ? 'selected' : ''}>No, es extraordinario</option></select>`)}${o.ingreso ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
   if(tipo === 'ficha'){
     const filaC = (c, i) => `<div class="dos" style="grid-template-columns:2fr 1.3fr .8fr .8fr auto;align-items:end" data-fila-c><input type="hidden" name="c${i}_id" value="${esc(c.id || uid())}">${campo(i ? '' : 'Cuidado', inp('c' + i + '_n', c.nombre))}${campo(i ? '' : 'Próxima', inp('c' + i + '_f', c.proxima || '', 'date'))}${campo(i ? '' : 'Cada (meses)', inp('c' + i + '_c', c.cada || '', 'number', 'min="0" max="120"'))}${campo(i ? '' : 'Avisar (días)', inp('c' + i + '_a', c.avisar ?? 7, 'number', 'min="0" max="60"'))}<button type="button" class="mini" data-quita-c style="margin-bottom:12px">✕</button></div>`;
     html = `<h3>${iconoFicha(o)} Ficha · ${{mascota:'mascota', coche:'vehículo', casa:'casa'}[o.clase]}</h3>${campo('Nombre', inp('nombre', o.nombre, 'text', 'placeholder="' + (o.clase === 'mascota' ? 'Venon' : o.clase === 'coche' ? 'BMW o Yamaha' : 'Casa') + '"'))}
@@ -2631,7 +2672,7 @@ function editar(tipo, o){
       if(tipo === 'gasto'){
         if(acc === 'borrar'){ quita('gastos', o.id); pila.push({desc:'borrar gasto', fn:() => pon('gastos', o)}); }
         if(acc === 'guardar' && fd.fijo){ const k = claveGasto(o), id = 'f|' + k, ya = db.fijos.find(f => f.id === id); if(fd.fijo === 'auto'){ if(ya) quita('fijos', id); } else if(ya?.estado !== fd.fijo) pon('fijos', {id, key:k, estado:fd.fijo}); }
-        if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, ...(fd.extra ? {extra:fd.extra === 'auto' ? undefined : fd.extra === 'si'} : {}), editado:true, previsto:(fd.fecha || o.fecha) > hoyISO() || (!!o.previsto && !o.eb), concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
+        if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, ...(db.fichas.length && !ing ? {fichas:db.fichas.filter(x => fd['fx_' + x.id]).map(x => x.id)} : {}), ...(fd.extra ? {extra:fd.extra === 'auto' ? undefined : fd.extra === 'si'} : {}), editado:true, previsto:(fd.fecha || o.fecha) > hoyISO() || (!!o.previsto && !o.eb), concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
       }
       if(tipo === 'ficha'){
         if(acc === 'borrar' && !o.nueva){ quita('fichas', o.id); pila.push({desc:`borrar la ficha «${o.nombre}»`, fn:() => pon('fichas', o)}); }
