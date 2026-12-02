@@ -337,6 +337,10 @@ body[data-tab=agenda] .cal button{aspect-ratio:2.1}
 .racha{font:600 13px Sora,sans-serif;color:var(--warn);white-space:nowrap}
 body[data-tab=inicio] #pHabitos .dias7{display:none}
 
+.nuevoHab{display:flex;gap:8px;margin:-4px 0 10px}
+.nuevoHab input{flex:1;min-width:0;background:#050f24;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;outline:0}
+.nuevoHab input:focus{border-color:var(--azul)}
+.nuevoHab .btn{padding:7px 14px}
 .avisosOpc{display:grid;gap:9px;margin-top:10px;font-size:14px}
 .avisosOpc label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .avisosOpc input[type=time],.avisosOpc input[type=number]{background:#050f24;border:1px solid var(--line2);border-radius:6px}
@@ -618,6 +622,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
     <section class="panel" id="pHabitos">
       <div class="ph"><span class="ico" style="color:var(--warn);background:rgba(255,181,71,.12)"><svg><use href="#i-habitos"/></svg></span><h2>Hábitos</h2><div class="mas"><button class="ver" data-ir="habitos" id="verHabitos">Ver semana ›</button></div></div>
+      <form class="nuevoHab" id="fHab" autocomplete="off"><input id="habIn" placeholder="Nuevo hábito, p. ej. Leer 20 minutos" maxlength="60"><button class="btn pri">Añadir</button></form>
       <ul class="lista" id="habitos"></ul>
     </section>
 
@@ -1125,17 +1130,45 @@ function pintaTiempo(){
   $('#reloj').innerHTML = `<div class="clima">${clima}</div><div class="h">${pad(d.getHours())}:${pad(d.getMinutes())}</div><div class="f">${esc(Nombre(fDiaLargo.format(d)))}</div>${consejo}${prox}`;
 }
 $('#pTiempo').addEventListener('click', () => { if(!db.ajustes.ubic) pideUbicacion(); else consulta({tipo:'consulta', que:'tiempo', desde:hoyISO(), hasta:hoyISO(), etiqueta:'hoy'}, false); });
+// Nombre del sitio a partir de las coordenadas (BigDataCloud: gratis, sin clave, pensado para usarse desde el navegador)
+async function nombreLugar(lat, lon){
+  try{
+    const r = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`)).json();
+    return r.city || r.locality || r.principalSubdivision || null;
+  }catch{ return null; }
+}
+async function guardaPosicion(p){
+  const lat = +p.coords.latitude.toFixed(2), lon = +p.coords.longitude.toFixed(2);
+  const lugar = await nombreLugar(lat, lon) || db.ajustes.ubic?.lugar || 'Tu zona';
+  ajuste('ubic', {lat, lon, lugar, auto:true});
+  await cargaTiempo(true);
+  return lugar;
+}
 function pideUbicacion(){
   if(!navigator.geolocation){ abreAjustes(); return; }
   navigator.geolocation.getCurrentPosition(async p => {
-    ajuste('ubic', {lat:+p.coords.latitude.toFixed(2), lon:+p.coords.longitude.toFixed(2), lugar:'Tu zona'});
-    await cargaTiempo(true); toast('Tiempo activado');
-  }, () => { toast('Sin permiso de ubicación: pon tu ciudad en Ajustes'); abreAjustes(); }, {timeout:10000, maximumAge:3600000});
+    const lugar = await guardaPosicion(p); toast('Tiempo de ' + lugar);
+    if($('#dAjustes').open) abreAjustes();
+  }, () => { toast('Sin permiso de ubicación: pon tu ciudad en Ajustes'); abreAjustes(); }, {timeout:10000, maximumAge:600000});
+}
+// Si usas la ubicación del aparato, al abrir Nexo mira si te has movido (sin volver a pedir permiso)
+async function actualizaUbicacion(){
+  const u = db.ajustes.ubic;
+  if(!u) return;
+  if(u.lugar === 'Tu zona' || !u.lugar){ const n = await nombreLugar(u.lat, u.lon); if(n){ ajuste('ubic', {...u, lugar:n}); pintaTiempo(); } }
+  if(!u.auto || !navigator.geolocation || !navigator.permissions) return;
+  try{
+    if((await navigator.permissions.query({name:'geolocation'})).state !== 'granted') return;
+    navigator.geolocation.getCurrentPosition(async p => {
+      const lat = +p.coords.latitude.toFixed(2), lon = +p.coords.longitude.toFixed(2);
+      if(Math.abs(lat - u.lat) + Math.abs(lon - u.lon) >= 0.05) await guardaPosicion(p);   // unos 5 km
+    }, () => {}, {timeout:15000, maximumAge:30 * 60000});
+  }catch{}
 }
 async function buscaCiudad(q){
   const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=es`)).json();
   const c = r.results?.[0]; if(!c) throw new Error('No encuentro esa ciudad');
-  ajuste('ubic', {lat:+c.latitude.toFixed(2), lon:+c.longitude.toFixed(2), lugar:c.name});
+  ajuste('ubic', {lat:+c.latitude.toFixed(2), lon:+c.longitude.toFixed(2), lugar:c.name, auto:false});
   await cargaTiempo(true); return c.name;
 }
 
@@ -1215,6 +1248,7 @@ $('#bPushOff').onclick = async () => {
 };
 $('#bPushProbar').onclick = async () => { (await navigator.serviceWorker.ready).showNotification('Nexo', {body:'Así te llegarán los avisos.', icon:'icono-192.png', badge:'aviso-96.png'}); };
 $('#bUbic').onclick = pideUbicacion;
+$('#fHab').addEventListener('submit', e => { e.preventDefault(); const n = $('#habIn').value.trim(); if(!n) return; $('#habIn').value = ''; ejecuta({tipo:'habito_nuevo', nombre:Nombre(n)}, false); });
 $('#bCiudad').onclick = async () => { const q = $('#ciudadIn').value.trim(); if(!q) return; try{ const n = await buscaCiudad(q); toast('Tiempo de ' + n); abreAjustes(); }catch(e){ toast(e.message); } };
 
 // Lo que GitHub necesita para el resumen de la mañana: los eventos de Google de los próximos días
@@ -1746,6 +1780,7 @@ document.addEventListener('click', e => {
   if(fh){
     const hab = db.habitos.find(x => x.id === fh.dataset.hab); if(!hab) return;
     const d7 = t.closest('[data-dia7]'); if(d7){ marcaHab(hab.id, d7.dataset.dia7, !regHab(hab.id, d7.dataset.dia7)); pinta(); return; }
+    if(t.closest('.txt')){ editar('habito', hab); return; }
     if(t.closest('[data-borra]')){
       const regs = db.registros.filter(r => r.hab === hab.id); quita('habitos', hab.id); regs.forEach(r => quita('registros', r.id));
       pila.push({desc:`borrar el hábito «${hab.nombre}»`, fn:() => { pon('habitos', hab); regs.forEach(r => pon('registros', r)); }});
@@ -1801,6 +1836,7 @@ function editar(tipo, o){
   let html = '';
   if(tipo === 'tarea') html = `<h3>Tarea</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Hora', inp('hora', o.hora, 'time'))}</div>`;
   if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>`;
+  if(tipo === 'habito') html = `<h3>Hábito</h3>${campo('Nombre', inp('nombre', o.nombre))}<p>Racha: ${racha(o.id)} días · ${enSemana(o.id)}/7 esta semana.</p>`;
   if(tipo === 'nota') html = `<h3>Nota</h3>${campo('Texto', `<textarea name="texto" rows="6">${esc(o.texto)}</textarea>`)}`;
   if(tipo === 'evento') html = `<h3>Evento${o.origen === 'google' ? ' · Google' : ''}</h3>${campo('Qué', inp('titulo', o.titulo))}<div class="dos">${campo('Fecha', inp('fecha', o.fecha, 'date'))}${campo('Todo el día', `<select name="todo"><option value="0">No</option><option value="1" ${!o.hora || o.todoDia ? 'selected' : ''}>Sí</option></select>`)}</div><div class="dos">${campo('Empieza', inp('hora', o.todoDia ? '' : o.hora, 'time'))}${campo('Acaba', inp('fin', o.todoDia ? '' : o.fin, 'time'))}</div>${o.enlace ? `<p><a href="${esc(o.enlace)}" target="_blank" rel="noopener">Abrir en Google Calendar</a></p>` : ''}`;
   html += `<div class="botones"><button class="btn pri" value="guardar">Guardar</button><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn peli" value="borrar" style="margin-left:auto">Borrar</button></div>`;
@@ -1817,6 +1853,10 @@ function editar(tipo, o){
       if(tipo === 'gasto'){
         if(acc === 'borrar'){ quita('gastos', o.id); pila.push({desc:'borrar gasto', fn:() => pon('gastos', o)}); }
         if(acc === 'guardar'){ const ing = fd.ingreso === '1'; pon('gastos', {...o, editado:true, concepto:fd.concepto.trim() || o.concepto, importe:Math.abs(parseFloat(String(fd.importe).replace(',', '.'))) || o.importe, fecha:fd.fecha || o.fecha, ingreso:ing, categoria:ing ? 'Ingreso' : (fd.categoria === 'Ingreso' ? 'Otros' : fd.categoria)}); }
+      }
+      if(tipo === 'habito'){
+        if(acc === 'borrar'){ const regs = db.registros.filter(r => r.hab === o.id); quita('habitos', o.id); regs.forEach(r => quita('registros', r.id)); pila.push({desc:`borrar el hábito «${o.nombre}»`, fn:() => { pon('habitos', o); regs.forEach(r => pon('registros', r)); }}); }
+        if(acc === 'guardar' && fd.nombre.trim()) pon('habitos', {...o, nombre:Nombre(fd.nombre.trim())});
       }
       if(tipo === 'nota'){
         if(acc === 'borrar'){ quita('notas', o.id); pila.push({desc:'borrar nota', fn:() => pon('notas', o)}); }
@@ -1852,7 +1892,7 @@ function abreAjustes(){
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
   llenaVoces(); pintaPush();
-  $('#ubicTxt').textContent = db.ajustes.ubic ? `Tiempo de: ${db.ajustes.ubic.lugar || 'tu zona'}.` : 'Sin ubicación: pon tu ciudad o usa la del aparato.';
+  $('#ubicTxt').textContent = db.ajustes.ubic ? `Tiempo de: ${db.ajustes.ubic.lugar || 'tu zona'}${db.ajustes.ubic.auto ? ' (ubicación del aparato: se actualiza si te mueves)' : ''}.` : 'Sin ubicación: pon tu ciudad o usa la del aparato.';
   if(sync?.gist){
     $('#mdUrl').textContent = `https://api.github.com/gists/${sync.gist}/comments`;
     $('#mdAuth').textContent = 'Bearer ' + sync.token;
@@ -1948,8 +1988,9 @@ document.addEventListener('pointerdown', e => {
 pinta(); medirMando();
 setInterval(() => { pintaReloj(); }, 5000);
 setInterval(() => { pintaResumen(); pintaHoy(); pintaTiempo(); pintaActividad(); }, 60000);
-cargaTiempo();
+cargaTiempo(); actualizaUbicacion();
 setInterval(() => { if(!document.hidden) cargaTiempo(); }, 15 * 60000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) actualizaUbicacion(); });
 $('#chispas').innerHTML = [...Array(12)].map((_, i) => `<i style="left:${30 + (i * 37) % 40}%;top:${55 + (i * 23) % 30}%;animation-delay:${(i * .53).toFixed(2)}s;animation-duration:${4 + i % 4}s"></i>`).join('');
 cambiaTab('inicio');
 if(gConfig()) cargaGIS().catch(() => {});
