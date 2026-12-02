@@ -126,6 +126,13 @@ if (cfg.tareas) {
   }
 }
 
+// 2b2. temporizadores y alarmas que terminaron con Nexo cerrado (GitHub mira cada 15 minutos: puede llegar con retraso)
+for (const t of db.timers || []) {
+  if (t.hecho || t.cancelado || t.fin > Date.now() || Date.now() - t.fin > 40 * 60e3 || ya('tmr|' + t.id)) continue;
+  marca('tmr|' + t.id);
+  await avisa('⏰ ' + (t.etiqueta || (t.tipo === 'alarma' ? 'Alarma' : 'Temporizador')), t.tipo === 'alarma' ? 'Es la hora.' : '¡Se acabó el tiempo!', 'timer-' + t.id);
+}
+
 // 2c. cuidados de las fichas (vacunas, ITV, seguros…) y cumpleaños: unos días antes y el mismo día (de 9:00 a 22:00)
 const dias = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
 const fCorta = f => new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(f + 'T12:00:00Z')).replace(/\./g, '');

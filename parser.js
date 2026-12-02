@@ -354,6 +354,75 @@
       return { tipo: 'ficha_nueva', clase, nombre, ...(/perr[oa]/.test(mc[1]) ? { especie: 'Perro' } : /gat[oa]/.test(mc[1]) ? { especie: 'Gato' } : {}), ...(mc[1] === 'moto' ? { tipoV: 'Moto' } : mc[1] === 'coche' ? { tipoV: 'Coche' } : {}) };
     }
 
+    // ---- llamar y WhatsApp ----
+    let mx;
+    if ((mx = /^(?:llama(?:r|me)?|marca(?:r)?|telefonea)\s+(?:a\s+|al\s+)?(.+?)\s*$/.exec(b)) && !/\b(a las|manana|hoy)\b/.test(b)) {
+      const i = b.indexOf(mx[1]); return { tipo: 'llamar', nombre: capital(original.slice(i, i + mx[1].length).trim()) };
+    }
+    if ((mx = /^(?:dile|di(?:le)?|escribele|escribe(?:le)?|manda(?:le)?|envia(?:le)?)\s+(?:un\s+)?(?:whatsapp|wasap|mensaje|wsp)?\s*(?:a|al)\s+(.+?)\s*(?:por (?:whatsapp|wasap|mensaje)\s*)?(?:que|:|,|diciendo(?: que)?)\s+(.+)$/.exec(b)) ||
+        (mx = /^(?:dile|escribele|escribe)\s+a\s+(\S+(?:\s+\S+)?)\s+por\s+(?:whatsapp|wasap)\s+(?:que\s+)?(.+)$/.exec(b)) ||
+        (mx = /^(?:whatsapp|wasap|mensaje)\s+(?:a|para)\s+()(.+)$/.exec(b))) {
+      if (!mx[1]) { const i = b.lastIndexOf(mx[2]); return { tipo: 'whatsapp', junto: original.slice(i, i + mx[2].length).trim() }; }
+      const i1 = b.indexOf(mx[1]), i2 = b.lastIndexOf(mx[2]);
+      let nombre = original.slice(i1, i1 + mx[1].length).replace(/\s+por\s+(whatsapp|wasap|mensaje)$/i, '').trim();
+      return { tipo: 'whatsapp', nombre: capital(nombre), texto: capital(original.slice(i2, i2 + mx[2].length).trim()) };
+    }
+    if ((mx = /^(?:guarda(?:r)?|apunta|anota)?\s*(?:el\s+)?(?:telefono|numero|movil)\s+de\s+(.+?)\s+(?:es\s+)?(\+?[\d\s.-]{9,16})$/.exec(b)) ||
+        (mx = /^(?:el\s+)?(?:telefono|numero|movil)\s+de\s+(.+?)\s+es\s+(\+?[\d\s.-]{9,16})$/.exec(b))) {
+      const i1 = b.indexOf(mx[1]);
+      return { tipo: 'contacto', nombre: capital(original.slice(i1, i1 + mx[1].length).trim()), tel: mx[2].replace(/[^\d+]/g, '') };
+    }
+
+    // ---- temporizadores y alarmas ----
+    const DUR = '((?:\\d+(?:[.,]\\d+)?|una|uno|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|cuarenta y cinco|media|medio|un cuarto de)\\b\\s*(?:segundos?|seg|minutos?|min|horas?|s|m|h)?\\b(?:\\s+y\\s+(?:media|\\d+\\s*(?:minutos?|min|segundos?)))?)';
+    const durMs = t => {
+      const NUMS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, quince: 15, veinte: 20, treinta: 30, cuarenta: 40, 'cuarenta y cinco': 45 };
+      if (/^media hora/.test(t) || /^media$/.test(t)) return 30 * 60e3;
+      if (/^un cuarto de hora/.test(t)) return 15 * 60e3;
+      if (/^hora y media/.test(t)) return 90 * 60e3;
+      const m = /^(\d+(?:[.,]\d+)?|cuarenta y cinco|[a-z]+)\s*(segundos?|seg|s|minutos?|min|m|horas?|h)?(?:\s+y\s+(media|(\d+)\s*(minutos?|min|segundos?)))?/.exec(t);
+      if (!m) return 0;
+      const n = /^\d/.test(m[1]) ? parseFloat(m[1].replace(',', '.')) : NUMS[m[1]] || 0;
+      const u = m[2] || 'min', base = /^h/.test(u) ? 3600e3 : /^s/.test(u) ? 1e3 : 60e3;
+      let ms = n * base;
+      if (m[3] === 'media') ms += base === 3600e3 ? 30 * 60e3 : 30e3;
+      else if (m[4]) ms += +m[4] * (/^s/.test(m[5]) ? 1e3 : 60e3);
+      return Math.round(ms);
+    };
+    const etiq = t => capital(limpia(String(t || '').replace(/^(?:para|de|que|por)\s+/i, '')));
+    if ((mx = new RegExp('^(?:pon(?:me)?|crea|programa|activa|inicia)?\\s*(?:un|una|el)?\\s*(?:temporizador|cronometro|cuenta atras)\\s*(?:de\\s+)?' + DUR + '?\\s*(.*)$').exec(b)) && /temporizador|cronometro|cuenta atras/.test(b)) {
+      const ms = mx[1] ? durMs(mx[1].trim()) : 0;
+      if (ms > 0) { const i = mx[2] ? b.lastIndexOf(mx[2]) : -1; return { tipo: 'temporizador', ms, etiqueta: i >= 0 && mx[2].trim() ? etiq(original.slice(i, i + mx[2].length)) : '' }; }
+    }
+    if ((mx = new RegExp('^(?:avisame|recuerdame|dime algo|llamame)\\s+(?:dentro de|en)\\s+' + DUR + '(?:\\s+(?:de|para|que|a)\\s+(.+))?$').exec(b)) || (mx = new RegExp('^(?:en|dentro de)\\s+' + DUR + '\\s+(?:avisame|recuerdame)(?:\\s+(?:de|para|que)\\s+(.+))?$').exec(b))) {
+      const ms = durMs(mx[1].trim());
+      if (ms > 0) { const i = mx[2] ? b.lastIndexOf(mx[2]) : -1; return { tipo: 'temporizador', ms, etiqueta: i >= 0 ? etiq(original.slice(i, i + mx[2].length)) : '' }; }
+    }
+    if ((mx = /^(?:pon(?:me)?|crea|programa|activa)?\s*(?:una|la)?\s*alarma\s+(?:para\s+)?(?:a\s+las?|para las?)\s+(\d{1,2})(?:[:.h](\d{2}))?(?:\s+(?:de la|por la) (manana|tarde|noche))?(?:\s+(?:para|de|que)\s+(.+))?$/.exec(b))) {
+      let h = +mx[1]; const mi = +(mx[2] || 0);
+      if ((mx[3] === 'tarde' || mx[3] === 'noche') && h < 12) h += 12;
+      if (h < 24 && mi < 60) { const i = mx[4] ? b.lastIndexOf(mx[4]) : -1; return { tipo: 'alarma', hora: String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'), etiqueta: i >= 0 ? etiq(original.slice(i, i + mx[4].length)) : '' }; }
+    }
+    if (/^(?:cancela|quita|para|deten|borra|apaga)(?:r)?\s+(?:el|los|la|las|todos los|todas las)?\s*(?:temporizador(?:es)?|alarmas?|cuenta atras)\b/.test(b)) return { tipo: 'temporizador_fin' };
+    if (/^(?:cuanto (?:le )?queda(?: al temporizador)?|cuanto falta(?: para el temporizador)?|como va el temporizador)\b/.test(b)) return { tipo: 'consulta', que: 'temporizador' };
+
+    // ---- menú de la semana ----
+    // «el lunes para cenar tortilla de patatas», «cena del viernes pizza», «menú: martes comida lentejas»
+    if ((mx = /^(?:menu\s*:?\s*)?(?:(?:el|este|para el)\s+)?(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana|pasado manana)\s+(?:para\s+)?(?:la\s+|el\s+)?(comer|comida|cenar|cena|almorzar|almuerzo|desayunar|desayuno)\s*(?:hay|toca|sera|vamos a comer|:|,)?\s+(.+)$/.exec(b)) ||
+        (mx = /^(?:menu\s*:?\s*)?(?:la\s+|el\s+)?(comida|cena|almuerzo|desayuno)\s+(?:del?|para el)\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana)\s*(?:es|sera|:|,)?\s+(.+)$/.exec(b))) {
+      let dia = mx[1], com = mx[2], plato = mx[3];
+      if (/^(comida|cena|almuerzo|desayuno)$/.test(mx[1])) { com = mx[1]; dia = mx[2]; }
+      const f = leeFecha(crearLector(dia === 'hoy' || /manana/.test(dia) ? dia : 'el ' + dia), ahora) || ahora;
+      const comida = /cen/.test(com) ? 'cena' : /desay/.test(com) ? 'desayuno' : 'comida';
+      const i = b.lastIndexOf(plato);
+      return { tipo: 'menu', fecha: iso(f), comida, plato: capital(limpia(original.slice(i, i + plato.length))) };
+    }
+    if (/^(?:haz|pasa|anade|añade|mete)?\s*(?:la\s+)?(?:lista de la )?compra del menu\b|^(?:anade|añade|pasa)\s+(?:los ingredientes|lo que falta)\s+(?:del menu\s+)?a la compra\b/.test(b)) return { tipo: 'menu_compra' };
+    if ((mx = /^(?:que|qué)\s+(?:hay de|toca de|como|ceno|cenamos|comemos|comere|cenare|hay para)\s*(comer|cenar|comida|cena)?\s*(hoy|manana|el \w+)?\??$/.exec(b)) && /(comer|cenar|ceno|cenamos|comemos|comere|cenare|comida|cena)/.test(b)) {
+      const p = periodo(mx[2] || 'hoy', ahora);
+      return { tipo: 'consulta', que: 'menu', ...(p || periodo('hoy', ahora)), comida: /cen/.test(b) ? 'cena' : /com/.test(b) ? 'comida' : null };
+    }
+
     // borrar en bloque: «quita todas las tareas de Venon», «cancela la cita del dentista», «vacía la compra»
     const mb = /^(?:quiero |puedes |por favor )?(?:quita(?:r|me)?|borra(?:r|me)?|elimina(?:r|me)?|cancela(?:r|me)?|vacia(?:r)?|limpia(?:r)?|anula(?:r)?)\s+(?:todas?\s+|todos?\s+)?(?:las\s+|los\s+|la\s+|el\s+|mis\s+|lo\s+)?(tareas?|pendientes?|eventos?|citas?|recordatorios?|avisos?|alarmas?|repetidos?|notas?|gastos?|(?:lista de (?:la )?)?compras?|todo)?\b\s*(hechas|completadas|terminadas|tachadas)?\s*(?:(?:de|del|de la|con|que sean?|sobre|que pongan?|que digan?|llamad[oa]s?|lo de)\s+)?(.*)$/.exec(b);
     if (mb && (mb[1] || mb[3])) {

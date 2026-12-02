@@ -92,7 +92,7 @@ a{color:var(--cyan)}
 
 /* qué se ve en cada vista (PC) */
 #pHero{grid-area:hero} #pDia{grid-area:dia} #pHoy{grid-area:hoy} #pAgenda{grid-area:agenda} #pTareas{grid-area:tareas}
-#pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad} #pFijos{grid-area:fijos} #pFichas{grid-area:fichas}
+#pHabitos{grid-area:habitos} #pGastos{grid-area:gastos} #pNotas{grid-area:notas} #pTiempo{grid-area:tiempo} #pActividad{grid-area:actividad} #pFijos{grid-area:fijos} #pFichas{grid-area:fichas} #pMenu{grid-area:menu}
 body[data-tab=inicio] .grid{grid-template-areas:"hero hero dia" "hoy tiempo agenda" "hoy actividad agenda" "hoy actividad habitos"}
 body[data-tab=inicio] :is(#pHoy,#pAgenda,#pHabitos){align-self:stretch}
 body[data-tab=inicio] #pDia{align-self:stretch}
@@ -103,12 +103,14 @@ body[data-tab=habitos] .grid{grid-template-areas:"habitos habitos dia" "habitos 
 body[data-tab=gastos] .grid{grid-template-areas:"gastos gastos fijos" "gastos gastos dia"}
 body[data-tab=notas] .grid{grid-template-areas:"notas notas actividad" "notas notas tiempo"}
 body[data-tab=fichas] .grid{grid-template-areas:"fichas fichas fichas"}
+body[data-tab=menu] .grid{grid-template-areas:"menu menu agenda"}
 body[data-tab=inicio] :is(#pHero,#pDia,#pHoy,#pTiempo,#pActividad,#pAgenda,#pHabitos),
 body[data-tab=agenda] :is(#pAgenda,#pHoy,#pHabitos),
 body[data-tab=habitos] :is(#pHabitos,#pDia,#pActividad),
 body[data-tab=gastos] :is(#pGastos,#pFijos,#pDia),
 body[data-tab=notas] :is(#pNotas,#pActividad,#pTiempo),
-body[data-tab=fichas] #pFichas{display:block}
+body[data-tab=fichas] #pFichas,
+body[data-tab=menu] :is(#pMenu,#pAgenda){display:block}
 /* en Inicio la agenda es compacta: sin calendario, sin hoy (ya está en «Hoy») y sin compra */
 body[data-tab=inicio] #pAgenda :is(.mes,.cal,#avisoG,.compraBloque,.rutBloque,.cumBloque,.atras,.diaCab.es-hoy,.diaCab.es-hoy + .lista,.diaCab.es-hoy + .vacio,.mas){display:none}
 body[data-tab=inicio] #pAgenda .agendaLista{max-height:330px}
@@ -416,6 +418,30 @@ body.bloqueado .bloqueo{display:grid;position:fixed;inset:0;z-index:200;place-it
 .pesos{display:flex;align-items:flex-end;gap:10px;font-size:13px}
 .pesos svg{flex:1;height:38px}
 .cumples{display:grid;gap:2px}
+/* menú */
+.menuSemana{display:grid;gap:8px}
+.mdia{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;align-items:stretch}
+.mdia>b{font:600 14px Sora,sans-serif;align-self:center}
+.mdia>b small{display:block;font:400 12px Inter,sans-serif;color:var(--dim)}
+.mdia.hoyM>b{color:var(--azul)}
+.mcel{border:1px dashed var(--line2);border-radius:12px;padding:8px 10px;background:none;text-align:left;min-height:52px;color:var(--dim);font-size:13px}
+.mcel.lleno{border-style:solid;background:rgba(16,30,62,.55);color:var(--txt)}
+.mcel.lleno b{display:block;font-weight:500;font-size:14px}
+.mcel small{color:var(--dim);font-size:11.5px}
+.mcel:hover{border-color:var(--azul)}
+.mcab{display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+@media (max-width:820px){ .mdia,.mcab{grid-template-columns:72px 1fr 1fr} }
+/* temporizadores */
+.timers{display:flex;flex-wrap:wrap;gap:6px;margin:0 8px 8px}
+.timers:empty{display:none}
+.timer{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:99px;border:1px solid rgba(251,146,60,.5);background:rgba(251,146,60,.12);font-size:13px}
+.timer b{font:600 14px Sora,sans-serif;font-variant-numeric:tabular-nums}
+.timer button{border:0;background:none;color:var(--dim);width:24px;height:24px;border-radius:50%}
+.alarma{position:fixed;inset:0;z-index:150;display:none;place-items:center;background:rgba(3,8,20,.85);backdrop-filter:blur(6px)}
+.alarma.si{display:grid}
+.alarma .caja{text-align:center;padding:30px;border-radius:24px;border:1px solid rgba(251,146,60,.6);background:linear-gradient(180deg,#1a1430,#0b1024);box-shadow:0 0 60px rgba(251,146,60,.35);animation:pulso 1.2s ease-in-out infinite;min-width:280px}
+.alarma .caja div{font-size:56px}
+.alarma .caja h2{margin:8px 0 18px;font:600 24px Sora,sans-serif}
 /* alertas de gastos */
 .alertas{display:grid;gap:8px;margin-bottom:12px}
 .alerta{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,181,71,.35);background:linear-gradient(90deg,rgba(255,181,71,.14),rgba(255,181,71,.04));cursor:pointer}
@@ -541,6 +567,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .fila .x,.nota .x{opacity:.55}
   .reloj .proxDias{display:none}
   body[data-tab=habitos] #pHabitos{order:-1}
+  body[data-tab=menu] #pAgenda{display:none}
+  .tabs button{font-size:10px}
   body[data-tab=gastos] #pFijos{order:1}
   .cal button{aspect-ratio:1}
   .cal button i{bottom:2px}
@@ -616,6 +644,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <symbol id="i-notas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
   <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-fichas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3.5"/><path d="M3 4v5a2 2 0 0 0 2 2M3 4v16M21 4c-1.5 1-2 2.5-2 5h2v11"/></symbol>
   <symbol id="i-pulso" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
   <symbol id="i-dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></symbol>
   <symbol id="i-hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
@@ -631,6 +660,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     <button data-tab="agenda" title="Agenda"><svg><use href="#i-agenda"/></svg><span>Agenda</span><i class="cnt" id="cntAgenda"></i></button>
     <button data-tab="habitos" title="Hábitos"><svg><use href="#i-habitos"/></svg><span>Hábitos</span></button>
     <button data-tab="gastos" title="Gastos"><svg><use href="#i-gastos"/></svg><span>Gastos</span></button>
+    <button data-tab="menu" title="Menú"><svg><use href="#i-menu"/></svg><span>Menú</span></button>
     <button data-tab="fichas" title="Fichas"><svg><use href="#i-fichas"/></svg><span>Fichas</span></button>
     <button data-tab="notas" title="Notas"><svg><use href="#i-notas"/></svg><span>Notas</span></button>
   </nav>
@@ -665,6 +695,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
         <div class="listo"><span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="estadoAsist"><b>Nexo</b> listo para ayudarte</span></div>
         <div id="slotHero">
           <div class="mando" id="mando">
+            <div class="timers" id="timers"></div>
             <div class="respuesta" id="respuesta" aria-live="polite"></div>
             <form id="fOrden" autocomplete="off">
               <button type="button" class="mic" id="bMic" title="Dictar" aria-label="Dictar"><svg><use href="#i-mic"/></svg></button>
@@ -782,6 +813,12 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
       <ul class="lista" id="fijos"></ul>
     </section>
 
+    <section class="panel" id="pMenu">
+      <div class="ph"><span class="ico" style="color:#fb923c;background:rgba(251,146,60,.14)"><svg><use href="#i-menu"/></svg></span><h2>Menú de la semana</h2><div class="mas mesG"><button class="flecha" id="menuAnt" aria-label="Semana anterior">‹</button><span class="etq" id="menuSem"></span><button class="flecha" id="menuSig" aria-label="Semana siguiente">›</button></div></div>
+      <div class="menuSemana" id="menuSemana"></div>
+      <div class="botones"><button class="btn pri" id="bMenuCompra">🛒 Añadir a la compra lo que falta</button></div>
+    </section>
+
     <section class="panel" id="pFichas">
       <div class="ph"><span class="ico"><svg><use href="#i-fichas"/></svg></span><h2>Fichas</h2><div class="mas"><button class="mini" data-nueva-ficha="mascota">+ Mascota</button><button class="mini" data-nueva-ficha="coche">+ Vehículo</button><button class="mini" data-nueva-ficha="casa">+ Casa</button></div></div>
       <div class="filtroC" id="filtroFichas"></div>
@@ -800,6 +837,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <button data-tab="agenda"><svg><use href="#i-agenda"/></svg>Agenda</button>
   <button data-tab="habitos"><svg><use href="#i-habitos"/></svg>Hábitos</button>
   <button data-tab="gastos"><svg><use href="#i-gastos"/></svg>Gastos</button>
+  <button data-tab="menu"><svg><use href="#i-menu"/></svg>Menú</button>
   <button data-tab="fichas"><svg><use href="#i-fichas"/></svg>Fichas</button>
   <button data-tab="notas"><svg><use href="#i-notas"/></svg>Notas</button>
 </nav>
@@ -865,6 +903,11 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <div class="botones" style="margin-top:0"><button class="btn" id="bPinGuardar">Guardar PIN</button><button class="btn pri" id="bHuellaOn">Usar mi huella</button><button class="btn peli" id="bBqFuera">Quitar bloqueo</button></div>
   <p style="font-size:12px;color:var(--dim)">Cada aparato tiene su propio bloqueo. La huella la comprueba tu propio móvil; Nexo no la ve ni la guarda.</p>
 
+  <h4>Contactos (para «llama a…» y «WhatsApp a…»)</h4>
+  <ul class="lista" id="contactosLista"></ul>
+  <div class="dos" style="grid-template-columns:1fr 1fr auto;align-items:end"><div class="campo"><label>Nombre</label><input id="ctNombre" placeholder="Mamá"></div><div class="campo"><label>Teléfono</label><input id="ctTel" type="tel" placeholder="612 345 678"></div><button class="btn" id="bCtAnadir" style="margin-bottom:12px">Añadir</button></div>
+  <div class="botones" style="margin-top:0"><button class="btn" id="bCtImportar">📱 Importar de los contactos del móvil</button></div>
+
   <h4>Tiempo</h4>
   <p id="ubicTxt"></p>
   <div class="dos"><div class="campo"><input id="ciudadIn" placeholder="Ciudad (p. ej. Madrid)"></div><div class="botones" style="margin:0"><button class="btn" id="bCiudad">Buscar</button><button class="btn" id="bUbic">Usar mi ubicación</button></div></div>
@@ -923,9 +966,10 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 </div></dialog>
 
 <div id="toast"></div>
+<div class="alarma" id="alarma"><div class="caja"><div>⏰</div><h2 id="alarmaTxt">¡Tiempo!</h2><button class="btn pri" id="bAlarmaOk">Parar</button></div></div>
 
-<script src="parser.js?v=23"></script>
-<script src="finanzas.js?v=23"></script>
+<script src="parser.js?v=24"></script>
+<script src="finanzas.js?v=24"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -961,8 +1005,8 @@ const ICO_G = '<svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 /* ================= datos ================= */
 const KEY = 'nexo.db';
-const COLS = ['tareas', 'compra', 'gastos', 'notas', 'eventos', 'habitos', 'registros', 'fijos', 'rutinas', 'rutHechas', 'fichas', 'cumples'];
-const vacio = () => ({v:1, tareas:[], compra:[], gastos:[], notas:[], eventos:[], habitos:[], registros:[], fijos:[], rutinas:[], rutHechas:[], fichas:[], cumples:[], ajustes:{t:0}, borrados:{}, push:{}});
+const COLS = ['tareas', 'compra', 'gastos', 'notas', 'eventos', 'habitos', 'registros', 'fijos', 'rutinas', 'rutHechas', 'fichas', 'cumples', 'contactos', 'timers', 'menu', 'recetas'];
+const vacio = () => ({v:1, tareas:[], compra:[], gastos:[], notas:[], eventos:[], habitos:[], registros:[], fijos:[], rutinas:[], rutHechas:[], fichas:[], cumples:[], contactos:[], timers:[], menu:[], recetas:[], ajustes:{t:0}, borrados:{}, push:{}});
 function normaliza(d){
   const x = vacio();
   if(d && typeof d === 'object'){
@@ -1422,6 +1466,118 @@ $('#respuesta').addEventListener('click', e => {
   if(e.target.closest('[data-share-compra]')) navigator.share?.({title:'Lista de la compra', text:'Nuestra lista de la compra', url:enlaceCompra()}).catch(() => {});
   if(e.target.closest('[data-fin-compra]')){ ajuste('compraTopic', null); $('#respuesta').innerHTML = ''; toast('Ya no se comparte: el enlace viejo deja de recibir cambios'); pintaTareas(); }
 });
+
+/* ================= contactos, llamadas y WhatsApp ================= */
+const telNorm = t => { let d = String(t || '').replace(/[^\d+]/g, ''); if(d.startsWith('+')) d = d.slice(1); else if(d.startsWith('00')) d = d.slice(2); else if(/^[6789]\d{8}$/.test(d)) d = '34' + d; return d; };
+const ALIAS = {mama:['madre', 'mami'], papa:['padre', 'papi'], madre:['mama'], padre:['papa']};
+function contactoDe(nombre){
+  const n = P.sinTildes(String(nombre).toLowerCase()).replace(/^(?:a|al|mi|la|el)\s+/, '').trim();
+  const cands = [n, ...(ALIAS[n] || [])];
+  return db.contactos.find(c => cands.includes(P.sinTildes(c.nombre.toLowerCase()))) || db.contactos.find(c => cands.some(x => parecido(x, c.nombre) >= 1)) || null;
+}
+function pintaContactos(){
+  $('#contactosLista').innerHTML = [...db.contactos].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(c => `<li class="fila"><span class="txt"><b>${esc(c.nombre)}</b><small>${esc(c.tel)}</small></span><a class="mini" href="tel:${esc(c.tel)}">📞</a><a class="mini" href="https://wa.me/${esc(telNorm(c.tel))}" target="_blank" rel="noopener">WhatsApp</a><button class="x" data-borra-contacto="${esc(c.id)}" aria-label="Borrar">✕</button></li>`).join('') || '<div class="vacio">Sin contactos. Añádelos aquí, impórtalos del móvil o di «el teléfono de mamá es 612 345 678».</div>';
+  $('#bCtImportar').hidden = !('contacts' in navigator && 'ContactsManager' in window);
+}
+function guardaContacto(nombre, tel){
+  const ya = db.contactos.find(c => P.sinTildes(c.nombre.toLowerCase()) === P.sinTildes(nombre.toLowerCase()));
+  pon('contactos', {...(ya || {id:uid()}), nombre:Nombre(nombre.trim()), tel:String(tel).trim()});
+}
+$('#bCtAnadir').onclick = () => { const n = $('#ctNombre').value.trim(), t = $('#ctTel').value.trim(); if(!n || telNorm(t).length < 9){ toast('Pon nombre y un teléfono válido'); return; } guardaContacto(n, t); $('#ctNombre').value = ''; $('#ctTel').value = ''; pintaContactos(); };
+$('#bCtImportar').onclick = async () => {
+  try{ const sel = await navigator.contacts.select(['name', 'tel'], {multiple:true}); let n = 0; for(const c of sel){ const nom = c.name?.[0], tel = c.tel?.[0]; if(nom && tel){ guardaContacto(nom, tel); n++; } } pintaContactos(); toast(n ? `Importados ${n} contacto${n > 1 ? 's' : ''}` : 'No se importó ninguno'); }catch{ toast('No se pudieron leer los contactos'); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-borra-contacto]'); if(b){ quita('contactos', b.dataset.borraContacto); pintaContactos(); } });
+// para separar «mamá voy de camino» en nombre y mensaje hace falta el nombre exacto (o su alias)
+function contactoExacto(nombre){ const n = P.sinTildes(String(nombre).toLowerCase()).trim(), cands = [n, ...(ALIAS[n] || [])]; return db.contactos.find(c => cands.includes(P.sinTildes(c.nombre.toLowerCase()))) || null; }
+const enlaceWa = (c, texto) => `https://wa.me/${telNorm(c.tel)}?text=${encodeURIComponent(texto || '')}`;
+
+/* ================= temporizadores y alarmas ================= */
+const activos = () => db.timers.filter(t => !t.hecho && !t.cancelado).sort((a, b) => a.fin - b.fin);
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
+const durTexto = ms => { const m = Math.round(ms / 60000); return ms < 60000 ? Math.round(ms / 1000) + ' segundos' : m < 60 ? m + ' minuto' + (m === 1 ? '' : 's') : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };
+let timerInt = null, sonando = null;
+function pintaTimers(){
+  const ts = activos();
+  $('#timers').innerHTML = ts.map(t => `<span class="timer">⏱ ${esc(t.etiqueta || (t.tipo === 'alarma' ? 'Alarma' : 'Temporizador'))} <b>${t.tipo === 'alarma' && t.fin - Date.now() > 3600e3 ? hhmm(new Date(t.fin)) : mmss(t.fin - Date.now())}</b><button data-cancela-timer="${esc(t.id)}" aria-label="Cancelar">✕</button></span>`).join('');
+  for(const t of ts) if(t.fin <= Date.now()) suena(t);
+  if(ts.length && !timerInt) timerInt = setInterval(pintaTimers, 1000);
+  if(!ts.length && timerInt){ clearInterval(timerInt); timerInt = null; }
+  medirMando();
+}
+function suena(t){
+  pon('timers', {...t, hecho:true});
+  const txt = (t.etiqueta ? t.etiqueta + ': ' : '') + (t.tipo === 'alarma' ? 'son las ' + hhmm(new Date(t.fin)) : '¡tiempo!');
+  $('#alarmaTxt').textContent = Nombre(txt); $('#alarma').classList.add('si');
+  let n = 0; clearInterval(sonando); sonando = setInterval(() => { pip('escucha'); setTimeout(() => pip('ok'), 250); if(++n > 40) paraAlarma(); }, 1300);
+  navigator.vibrate?.([400, 200, 400, 200, 400]);
+  if(db.ajustes.voz !== false) habla((t.etiqueta ? t.etiqueta + '. ' : '') + (t.tipo === 'alarma' ? 'Es la hora.' : 'Se acabó el tiempo.'), true);
+  navigator.serviceWorker?.ready.then(r => r.showNotification('⏰ ' + Nombre(txt), {body:'Nexo', icon:'icono-192.png', badge:'aviso-96.png', tag:'timer-' + t.id, requireInteraction:true})).catch(() => {});
+  registra('evento', '⏰ ' + Nombre(txt));
+}
+function paraAlarma(){ clearInterval(sonando); sonando = null; $('#alarma').classList.remove('si'); navigator.vibrate?.(0); }
+$('#bAlarmaOk').onclick = paraAlarma;
+document.addEventListener('click', e => { const b = e.target.closest('[data-cancela-timer]'); if(b){ const t = db.timers.find(x => x.id === b.dataset.cancelaTimer); if(t){ pon('timers', {...t, cancelado:true}); pintaTimers(); toast('Cancelado'); } } });
+// al abrir: lo que terminó mientras estaba cerrado se avisa una vez; lo viejo se limpia
+setTimeout(() => {
+  for(const t of db.timers) if((t.hecho || t.cancelado) && Date.now() - t.fin > 864e5) quita('timers', t.id);
+  const pasados = activos().filter(t => t.fin <= Date.now());
+  for(const t of pasados){ pon('timers', {...t, hecho:true}); toast(`⏰ ${t.etiqueta || 'Temporizador'} terminó hace ${durTexto(Date.now() - t.fin)}`); }
+  pintaTimers();
+}, 1200);
+
+/* ================= menú de la semana ================= */
+// ingredientes de platos típicos; los que escribas tú se aprenden (db.recetas)
+const RECETAS_BASE = {
+  'tortilla de patatas':['Huevos', 'Patatas', 'Cebolla', 'Aceite de oliva'], 'lentejas':['Lentejas', 'Chorizo', 'Zanahoria', 'Patata', 'Cebolla', 'Pimentón'],
+  'garbanzos':['Garbanzos', 'Chorizo', 'Espinacas', 'Cebolla'], 'cocido':['Garbanzos', 'Carne de cocido', 'Tocino', 'Chorizo', 'Morcilla', 'Patata', 'Zanahoria', 'Repollo'],
+  'macarrones':['Macarrones', 'Tomate frito', 'Carne picada', 'Queso rallado', 'Cebolla'], 'espaguetis':['Espaguetis', 'Tomate frito', 'Carne picada', 'Queso rallado'],
+  'carbonara':['Espaguetis', 'Bacon', 'Huevos', 'Queso parmesano'], 'lasana':['Placas de lasaña', 'Carne picada', 'Tomate frito', 'Bechamel', 'Queso rallado'],
+  'paella':['Arroz', 'Pollo', 'Judías verdes', 'Pimiento rojo', 'Tomate', 'Azafrán'], 'arroz a la cubana':['Arroz', 'Tomate frito', 'Huevos', 'Plátanos'],
+  'pizza':['Masa de pizza', 'Tomate frito', 'Mozzarella', 'Jamón york'], 'hamburguesa':['Carne de hamburguesa', 'Pan de hamburguesa', 'Queso en lonchas', 'Lechuga', 'Tomate'],
+  'pollo al horno':['Pollo', 'Patatas', 'Cebolla', 'Limón'], 'pollo a la plancha':['Pechugas de pollo', 'Lechuga', 'Tomate'], 'filetes de pollo':['Pechugas de pollo', 'Lechuga', 'Tomate'],
+  'ensalada cesar':['Lechuga', 'Pechugas de pollo', 'Picatostes', 'Queso parmesano', 'Salsa césar'], 'ensalada':['Lechuga', 'Tomate', 'Cebolla', 'Atún', 'Aceitunas'],
+  'crema de verduras':['Calabacín', 'Puerro', 'Zanahoria', 'Patata'], 'pure de verduras':['Calabacín', 'Puerro', 'Zanahoria', 'Patata'],
+  'salmon':['Salmón', 'Limón', 'Patatas'], 'merluza':['Merluza', 'Patatas', 'Limón'], 'pescado':['Pescado blanco', 'Limón', 'Patatas'],
+  'filete':['Filetes de ternera', 'Patatas'], 'huevos fritos':['Huevos', 'Patatas', 'Aceite de oliva'], 'huevos rotos':['Huevos', 'Patatas', 'Jamón serrano'],
+  'sopa':['Fideos', 'Caldo de pollo'], 'fajitas':['Tortillas de trigo', 'Pechugas de pollo', 'Pimiento', 'Cebolla', 'Guacamole'],
+  'tacos':['Tortillas de maíz', 'Carne picada', 'Lechuga', 'Tomate', 'Queso rallado'], 'gazpacho':['Tomates', 'Pepino', 'Pimiento verde', 'Ajo', 'Pan', 'Aceite de oliva'],
+  'salmorejo':['Tomates', 'Pan', 'Ajo', 'Aceite de oliva', 'Huevos', 'Jamón serrano'], 'sandwich':['Pan de molde', 'Jamón york', 'Queso en lonchas'],
+  'croquetas':['Croquetas'], 'empanadillas':['Obleas de empanadilla', 'Atún', 'Tomate frito', 'Huevos'], 'albondigas':['Carne picada', 'Huevos', 'Pan rallado', 'Tomate frito', 'Cebolla'],
+  'pasta':['Pasta', 'Tomate frito', 'Queso rallado'], 'arroz':['Arroz'], 'pollo':['Pollo'], 'judias verdes':['Judías verdes', 'Patata'], 'verdura':['Verduras variadas'],
+};
+const claveReceta = t => P.sinTildes(String(t).toLowerCase()).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+function ingredientesDe(plato){
+  const k = claveReceta(plato), propia = db.recetas.find(r => r.id === k);
+  if(propia) return propia.ingredientes;
+  const base = Object.keys(RECETAS_BASE).filter(x => (' ' + k + ' ').includes(' ' + x + ' ') || k.includes(x)).sort((a, b) => b.length - a.length)[0];
+  return base ? RECETAS_BASE[base] : [];
+}
+let menuLunes = (() => { const h = hoyISO(); return sumaD(h, -((deISO(h).getDay() + 6) % 7)); })();
+const COMIDAS = [['comida', 'Comida'], ['cena', 'Cena']];
+const platoDe = (f, c) => db.menu.find(m => m.id === f + '|' + c);
+function pintaMenu(){
+  const h = hoyISO(), fin = sumaD(menuLunes, 6);
+  $('#menuSem').textContent = corto(menuLunes) + ' – ' + corto(fin);
+  $('#menuSemana').innerHTML = '<div class="mcab"><span></span><span>Comida</span><span>Cena</span></div>' + [...Array(7)].map((_, i) => {
+    const f = sumaD(menuLunes, i);
+    return `<div class="mdia${f === h ? ' hoyM' : ''}"><b>${esc(Nombre(new Intl.DateTimeFormat('es-ES', {weekday:'long'}).format(deISO(f))))}<small>${esc(corto(f).split(', ')[1] || corto(f))}</small></b>${COMIDAS.map(([c]) => { const m = platoDe(f, c); return m ? `<button class="mcel lleno" data-menu="${f}|${c}"><b>${esc(m.plato)}</b><small>${(m.ingredientes || []).length ? esc(m.ingredientes.slice(0, 4).join(', ')) + (m.ingredientes.length > 4 ? '…' : '') : 'sin ingredientes'}</small></button>` : `<button class="mcel" data-menu="${f}|${c}">+</button>`; }).join('')}</div>`;
+  }).join('');
+}
+// los ingredientes del menú (desde hoy) que no están ya en la lista de la compra
+function menuACompra(){
+  const h = hoyISO(), hasta = [sumaD(menuLunes, 6), sumaD(h, 7)].sort()[1];   // la semana que ves o los próximos 7 días, lo que llegue más lejos
+  const ya = new Set(db.compra.filter(c => !c.hecha).map(c => claveReceta(c.texto)));
+  const nuevos = [];
+  for(const m of db.menu.filter(m => m.fecha >= h && m.fecha <= hasta)) for(const ing of m.ingredientes || []){ const k = claveReceta(ing); if(!ya.has(k)){ ya.add(k); nuevos.push(ing); } }
+  const añadidos = nuevos.map(texto => { const c = {id:uid(), texto, hecha:false}; pon('compra', c); return c; });
+  pila.push({desc:'lo añadido a la compra', fn:() => añadidos.forEach(c => quita('compra', c.id))});
+  pinta();
+  return nuevos;
+}
+$('#menuAnt').onclick = () => { menuLunes = sumaD(menuLunes, -7); pintaMenu(); };
+$('#menuSig').onclick = () => { menuLunes = sumaD(menuLunes, 7); pintaMenu(); };
+$('#bMenuCompra').onclick = () => { const n = menuACompra(); tipoActual = 'compra'; responde(n.length ? conDeshacer(`A la compra: ${esc(lista(n))}.`) : 'No falta nada: lo del menú ya está en la lista de la compra.', false); };
 
 /* ================= fichas: mascotas, coche y casa ================= */
 const CAMPOS_FICHA = {
@@ -1905,6 +2061,8 @@ function pintaHoy(){
   html += '<div class="sub">Tareas de hoy</div>' + (itemsHoy.length ? `<ul class="lista">${itemsHoy.map(x => x.html).join('')}</ul>` : `<div class="vacio">${pendientes().length ? 'Nada urgente. Tienes ' + pendientes().length + ' sin fecha o para más adelante.' : 'Todo hecho.'}</div>`);
   const cerca = cuidadosCerca(), cumCerca = cumplesOrden().filter(x => x.p.dias <= 7);
   if(cerca.length || cumCerca.length) html += `<div class="sub">Próximamente</div><ul class="lista">${cumCerca.map(({c, p}) => filaCumple(c, p)).join('')}${cerca.map(({f, c}) => `<li class="fila" data-ficha-ir="${esc(f.id)}"><span class="hora">${iconoFicha(f)}</span><span class="txt"><b>${esc(c.nombre)}</b><small>${esc(f.nombre)}</small></span>${estadoCuidado(c)}<button class="mini" data-cuidado="${esc(c.id)}" data-de="${esc(f.id)}">Hecho</button></li>`).join('')}</ul>`;
+  const menuHoy = COMIDAS.map(([c, lab]) => [lab, platoDe(h, c)]).filter(([, m]) => m);
+  if(menuHoy.length) html += `<div class="sub">Menú de hoy</div><div style="font-size:14px">${menuHoy.map(([lab, m]) => `🍽️ ${esc(lab)}: <b>${esc(m.plato)}</b>`).join(' · ')}</div>`;
   const pagosHoy = db.gastos.filter(g => g.previsto && g.fecha === h);
   if(pagosHoy.length) html += `<div class="sub">Pagos de hoy</div><ul class="lista">${pagosHoy.map(filaPago).join('')}</ul>`;
   const man = eventosDia(sumaD(h, 1));
@@ -1959,7 +2117,7 @@ function pintaTareas(){
   $('#compra').innerHTML = cs.map(c => `<button class="${c.hecha ? 'si' : ''}" data-compra="${esc(c.id)}">${esc(c.texto)}</button>`).join('') || '<div class="vacio">Vacía. Escribe «comprar leche y pan».</div>';
   $('#bLimpiaCompra').hidden = !cs.some(c => c.hecha);
   $('#bCompartir').textContent = temaCompra() ? 'Compartida 🔗' : 'Compartir';
-  pintaHabitos(); pintaFichas();
+  pintaHabitos(); pintaFichas(); pintaMenu(); pintaTimers();
   $('#cumples').innerHTML = cumplesOrden().slice(0, 8).map(({c, p}) => filaCumple(c, p)).join('') || '<div class="vacio">Di «el cumpleaños de Laura es el 20 de marzo».</div>';
   $('#rutinas').innerHTML = db.rutinas.map(r => `<li class="fila" data-rutina="${esc(r.id)}"><span class="hora">🔁</span><span class="txt"><b>${esc(r.titulo)}</b><small>${esc(descRep(r))}</small></span><button class="x" data-borra aria-label="Borrar">✕</button></li>`).join('') || '<div class="vacio">Di «todos los días a las 9 tomar la pastilla» o «un día sí y otro no regar las plantas».</div>';
 }
@@ -2026,12 +2184,20 @@ function describe(a){
     case 'idea': return chip('Regalo', 'compra') + ` ${esc(a.nombre)}: ${esc(a.idea)}`;
     case 'peso': return chip('Peso', 'nota') + ` ${esc(a.nombre)} · ${String(a.kg).replace('.', ',')} kg`;
     case 'ficha_nueva': return chip('Ficha', 'nota') + ` ${esc(a.clase === 'coche' ? (a.tipoV || 'vehículo').toLowerCase() : a.clase)} · ${esc(a.nombre)}`;
+    case 'llamar': return chip('Llamar', 'evento') + ' ' + esc(a.nombre);
+    case 'whatsapp': return chip('WhatsApp', 'ingreso') + ' ' + esc(a.junto || (a.nombre + ': ' + a.texto));
+    case 'contacto': return chip('Contacto', 'nota') + ` ${esc(a.nombre)} · ${esc(a.tel)}`;
+    case 'temporizador': return chip('Temporizador', 'gasto') + ' ' + esc(durTexto(a.ms)) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : '');
+    case 'alarma': return chip('Alarma', 'gasto') + ' ' + esc(a.hora) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : '');
+    case 'temporizador_fin': return chip('Cancelar', 'deshacer') + ' temporizadores';
+    case 'menu': return chip('Menú', 'compra') + ` ${esc(nombreDia(a.fecha))} · ${esc(a.comida)} · ${esc(a.plato)}`;
+    case 'menu_compra': return chip('Compra', 'compra') + ' ingredientes del menú';
     case 'tarea': return chip('Tarea', 'tarea') + ` ${esc(a.titulo)}${a.fecha ? ' · ' + esc(nombreDia(a.fecha)) : ''}${a.hora ? ' ' + esc(a.hora) : ''}`;
     case 'gasto': return chip('Gasto', 'gasto') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)} · ${esc(a.categoria)}${a.fecha !== hoyISO() ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
     case 'compra': return chip('Compra', 'compra') + ' ' + a.items.map(esc).join(', ');
     case 'nota': return chip('Nota', 'nota') + ' ' + esc(a.texto.slice(0, 80));
-    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', prevision:'previsión de gastos', cumples:'cumpleaños', parte:'parte del día', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
+    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', prevision:'previsión de gastos', temporizador:'temporizadores', menu:'menú', cumples:'cumpleaños', parte:'parte del día', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
     case 'deshacer': return chip('Deshacer', 'deshacer') + (pila.length ? ' ' + esc(pila[pila.length - 1].desc) : ' nada que deshacer');
     case 'ayuda': return chip('Ayuda', 'ayuda');
   }
@@ -2057,6 +2223,7 @@ function parteDia(){
   const pr = +db.ajustes.presupuesto || 0, mes = gastadoEntre(h.slice(0, 8) + '01', h);
   if(mes) frases.push(`Este mes llevas ${eur0(mes)}${pr ? ` (${Math.round(mes / pr * 100)} % del presupuesto)` : ''}.`);
   const al = alertas().length; if(al) frases.push(`Hay ${al} alerta${al > 1 ? 's' : ''} de gastos que revisar.`);
+  { const mc = platoDe(h, hr < 16 ? 'comida' : 'cena'); if(mc) frases.push(`${hr < 16 ? 'Para comer' : 'Para cenar'} toca ${mc.plato}.`); }
   const cumH = cumplesOrden().filter(x => x.p.dias <= 7);
   if(cumH.length) frases.push(cumH.map(({c, p}) => p.dias === 0 ? `Hoy es el cumpleaños de ${c.nombre}${p.edad ? ' (' + p.edad + ')' : ''}.` : `El cumpleaños de ${c.nombre} es ${p.dias === 1 ? 'mañana' : 'en ' + p.dias + ' días'}${(c.ideas || []).length ? ', y tienes ideas de regalo apuntadas' : ''}.`).join(' '));
   const cuiH = cuidadosCerca(); if(cuiH.length) frases.push(`Cuidados pendientes: ${lista(cuiH.slice(0, 3).map(({f, c}) => c.nombre + ' de ' + f.nombre))}.`);
@@ -2079,7 +2246,7 @@ const persona = () => db.ajustes.persona || 'asistente';
 // cómo te llama: «señor», «señora», tu nombre (por defecto, si lo has puesto) o nada
 const tratoActual = () => { const t = vozCfg().trato; return t === 'ninguno' ? '' : t === 'señor' || t === 'señora' ? t : (db.ajustes.nombre || ''); };
 const alAzar = arr => arr[Math.floor(Math.random() * arr.length)];
-const ACCIONES = new Set(['cumple', 'idea', 'peso', 'ficha_nueva', 'evento', 'tarea', 'gasto', 'ingreso', 'compra', 'nota', 'hecho', 'habito_nuevo', 'rutina', 'borrar']);
+const ACCIONES = new Set(['contacto', 'temporizador', 'alarma', 'temporizador_fin', 'menu', 'menu_compra', 'cumple', 'idea', 'peso', 'ficha_nueva', 'evento', 'tarea', 'gasto', 'ingreso', 'compra', 'nota', 'hecho', 'habito_nuevo', 'rutina', 'borrar']);
 let tipoActual = null;
 function estilo(t){
   if(persona() !== 'asistente' || !t) return t;
@@ -2327,6 +2494,53 @@ async function ejecuta(a, voz, permiso){
       responde(conDeshacer(`Ficha creada: <b>${iconoFicha(f)} ${esc(a.nombre)}</b>. Pulsa «Editar» para añadir sus datos y ${a.clase === 'mascota' ? (a.especie === 'Gato' ? 'sus vacunas (trivalente, leucemia, rabia) y desparasitaciones' : 'sus vacunas (rabia, polivalente, leishmania…) y desparasitaciones') : a.clase === 'coche' ? 'la ITV, el seguro o las revisiones' : 'el seguro o las revisiones'}.`), voz);
       break;
     }
+    case 'contacto': {
+      guardaContacto(a.nombre, a.tel); pinta();
+      responde(conDeshacer(`Guardado el teléfono de <b>${esc(a.nombre)}</b>: ${esc(a.tel)}. Ya puedes decir «llama a ${esc(a.nombre.toLowerCase())}» o «WhatsApp a ${esc(a.nombre.toLowerCase())}».`), voz);
+      break;
+    }
+    case 'llamar': {
+      const c = contactoDe(a.nombre);
+      if(!c){ responde(`No tengo el teléfono de ${esc(a.nombre)}. Dímelo así: «el teléfono de ${esc(a.nombre.toLowerCase())} es 612 345 678», o impórtalo en Ajustes → Contactos.`, voz); break; }
+      responde(`Llamando a <b>${esc(c.nombre)}</b>… <a class="btn pri" href="tel:${esc(c.tel)}" style="display:inline-block;margin-left:6px;text-decoration:none">📞 Llamar</a>`, voz, `Llamando a ${c.nombre}.`);
+      setTimeout(() => { location.href = 'tel:' + c.tel; }, voz ? 1200 : 150);
+      break;
+    }
+    case 'whatsapp': {
+      let nombre = a.nombre, texto = a.texto;
+      if(a.junto){ const pal = a.junto.split(/\s+/); for(let k = Math.min(3, pal.length - 1); k >= 1; k--){ if(contactoExacto(pal.slice(0, k).join(' '))){ nombre = pal.slice(0, k).join(' '); texto = pal.slice(k).join(' '); break; } } if(!nombre){ nombre = pal[0]; texto = pal.slice(1).join(' '); } texto = Nombre(texto.replace(/^[:,]\s*/, '')); }
+      const c = contactoDe(nombre);
+      if(!c){ responde(`No tengo el teléfono de ${esc(Nombre(nombre))}. Dímelo así: «el teléfono de ${esc(nombre.toLowerCase())} es 612 345 678».`, voz); break; }
+      const url = enlaceWa(c, texto);
+      responde(`WhatsApp a <b>${esc(c.nombre)}</b>: «${esc(texto)}» <a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;text-decoration:none">Abrir WhatsApp</a>`, voz, `Te abro WhatsApp con el mensaje para ${c.nombre}.`);
+      if(!voz) window.open(url, '_blank'); else setTimeout(() => { location.href = url; }, 1800);
+      break;
+    }
+    case 'temporizador': case 'alarma': {
+      let fin = Date.now() + (a.ms || 0);
+      if(a.tipo === 'alarma'){ const [hh, mm] = a.hora.split(':').map(Number), d = new Date(); d.setHours(hh, mm, 0, 0); if(d <= new Date()) d.setDate(d.getDate() + 1); fin = d.getTime(); }
+      const t = {id:uid(), tipo:a.tipo, fin, etiqueta:a.etiqueta || '', creado:Date.now()};
+      pon('timers', t); pila.push({desc:a.tipo === 'alarma' ? 'la alarma' : 'el temporizador', fn:() => pon('timers', {...t, cancelado:true})}); pintaTimers();
+      responde(conDeshacer(a.tipo === 'alarma' ? `Alarma a las <b>${esc(a.hora)}</b>${a.etiqueta ? ' · ' + esc(a.etiqueta) : ''}${new Date(fin).getDate() !== new Date().getDate() ? ' (mañana)' : ''}.` : `Temporizador de <b>${esc(durTexto(a.ms))}</b>${a.etiqueta ? ' para ' + esc(a.etiqueta.toLowerCase()) : ''}. Termina a las ${esc(hhmm(new Date(fin)))}.`), voz,
+        a.tipo === 'alarma' ? `Alarma puesta a las ${a.hora}.` : `Temporizador de ${durTexto(a.ms)} en marcha.`);
+      break;
+    }
+    case 'temporizador_fin': {
+      const ts = activos(); ts.forEach(t => pon('timers', {...t, cancelado:true})); pintaTimers(); paraAlarma();
+      responde(ts.length ? `Cancelado${ts.length > 1 ? 's ' + ts.length : ''}: ${esc(lista(ts.map(t => t.etiqueta || (t.tipo === 'alarma' ? 'alarma' : 'temporizador'))))}.` : 'No hay ningún temporizador en marcha.', voz);
+      break;
+    }
+    case 'menu': {
+      const id = a.fecha + '|' + a.comida, antes = db.menu.find(m => m.id === id), ingredientes = ingredientesDe(a.plato);
+      pon('menu', {id, fecha:a.fecha, comida:a.comida, plato:a.plato, ingredientes}); pila.push({desc:'el plato del menú', fn:() => antes ? pon('menu', antes) : quita('menu', id)}); pinta();
+      responde(conDeshacer(`Menú: <b>${esc(a.plato)}</b> para ${a.comida === 'cena' ? 'cenar' : a.comida === 'desayuno' ? 'desayunar' : 'comer'} ${esc(nombreDia(a.fecha))}.${ingredientes.length ? ' Ingredientes: ' + esc(ingredientes.join(', ')) + '.' : ' No conozco sus ingredientes: añádelos en el Menú y los recordaré.'}`), voz, `Apuntado ${a.plato} para ${nombreDia(a.fecha)}.`);
+      break;
+    }
+    case 'menu_compra': {
+      const n = menuACompra();
+      responde(n.length ? conDeshacer(`A la compra: ${esc(lista(n))}.`) : 'No falta nada: lo del menú ya está en la lista de la compra.', voz);
+      break;
+    }
     case 'ayuda': responde(AYUDA, false); break;
     case 'consulta': consulta(a, voz); break;
   }
@@ -2346,6 +2560,9 @@ const AYUDA = `Escribe o dicta con naturalidad. Ejemplos:<ul>
 <li><b>el cumpleaños de Laura es el 20 de marzo</b> · <b>idea de regalo para Laura: auriculares</b> · <b>próximos cumpleaños</b></li>
 <li><b>nueva mascota Venon</b> · <b>Venon pesa 4,2 kilos</b> · <b>añade el coche BMW</b> · <b>nueva moto Yamaha</b>: fichas con cuidados y vencimientos</li>
 <li><b>apunta 12 de cena y recuérdame llamar a mamá mañana a las 6</b>: varias órdenes en una frase</li>
+<li><b>llama a mamá</b> · <b>dile a Laura por WhatsApp que llego tarde</b> · <b>el teléfono de mamá es 612 345 678</b></li>
+<li><b>pon un temporizador de 12 minutos para la pasta</b> · <b>avísame en media hora</b> · <b>alarma a las 7:30</b> · <b>cancela el temporizador</b></li>
+<li><b>el lunes para cenar tortilla de patatas</b> · <b>haz la compra del menú</b> · <b>¿qué ceno hoy?</b></li>
 <li><b>deshacer</b>: quita lo último. En el PC, empieza a escribir en cualquier sitio y ↑ recupera lo anterior.</li></ul>`;
 
 function consulta(a, voz){
@@ -2411,6 +2628,12 @@ function consulta(a, voz){
     responde(l.length ? 'Próximos cumpleaños:<ul>' + l.map(({c, p}) => `<li>${esc(c.nombre)}: ${esc(corto(p.f))} (${p.dias === 0 ? '¡hoy!' : 'en ' + p.dias + ' días'})${(c.ideas || []).length ? ' · ideas: ' + esc(c.ideas.join(', ')) : ''}</li>`).join('') + '</ul>' : 'No tienes cumpleaños apuntados. Di «el cumpleaños de Laura es el 20 de marzo».', voz,
       l.length ? 'Próximos cumpleaños: ' + lista(l.slice(0, 3).map(({c, p}) => c.nombre + (p.dias === 0 ? ', hoy' : ', en ' + p.dias + ' días'))) + '.' : 'No tienes cumpleaños apuntados.');
     ir('agenda');
+  }else if(a.que === 'temporizador'){
+    const ts = activos();
+    responde(ts.length ? ts.map(t => `${esc(t.etiqueta || (t.tipo === 'alarma' ? 'Alarma' : 'Temporizador'))}: ${t.tipo === 'alarma' ? 'a las ' + hhmm(new Date(t.fin)) : 'quedan ' + esc(durTexto(t.fin - Date.now()))}`).join('<br>') : 'No hay ningún temporizador en marcha.', voz);
+  }else if(a.que === 'menu'){
+    const ms = db.menu.filter(m => m.fecha === a.desde && (!a.comida || m.comida === a.comida));
+    responde(ms.length ? ms.map(m => `${m.comida === 'cena' ? 'Para cenar' : m.comida === 'desayuno' ? 'Para desayunar' : 'Para comer'} ${esc(nombreDia(m.fecha))}: <b>${esc(m.plato)}</b>`).join('<br>') : `No hay nada en el menú para ${esc(nombreDia(a.desde))}. Dime por ejemplo «${esc(nombreDia(a.desde))} para cenar tortilla».`, voz);
   }else if(a.que === 'saldo'){
     if(!banco?.cuentas?.length){ responde('Todavía no tengo tus cuentas del banco. Se conectan en Ajustes → «Ver tus cuentas del banco».', voz); return; }
     const cs = banco.cuentas.filter(c => c.saldo != null), total = cs.reduce((s, c) => s + c.saldo, 0);
@@ -2530,6 +2753,8 @@ document.addEventListener('click', e => {
   const ff = t.closest('[data-filtro-ficha]'); if(ff){ filtroFicha = ff.dataset.filtroFicha; lsSet('nexo.filtroFicha', filtroFicha); pintaFichas(); return; }
   const pl = t.closest('[data-plegar]');
   if(pl){ const id = pl.closest('[data-ficha]').dataset.ficha; abiertas.has(id) ? abiertas.delete(id) : abiertas.add(id); lsSet('nexo.fichasAbiertas', JSON.stringify([...abiertas])); pl.closest('.ficha').classList.toggle('abierta'); return; }
+  const mc = t.closest('[data-menu]');
+  if(mc){ const [f, c] = mc.dataset.menu.split('|'); editar('menu', platoDe(f, c) || {id:f + '|' + c, fecha:f, comida:c, plato:'', ingredientes:[], nueva:true}); return; }
   const bc = t.closest('[data-cuidado]');
   if(bc){ const fid = bc.dataset.de || bc.closest('[data-ficha]')?.dataset.ficha; marcaCuidado(fid, bc.dataset.cuidado); return; }
   const nf = t.closest('[data-nueva-ficha]');
@@ -2654,6 +2879,10 @@ function editar(tipo, o){
     });
   }
   if(tipo === 'cumple') html = `<h3>🎂 Cumpleaños</h3>${campo('Quién', inp('nombre', o.nombre))}<div class="dos">${campo('Día', inp('fecha', o.fecha ? '2000-' + o.fecha : '', 'date'))}${campo('Año de nacimiento (opcional)', inp('anio', o.anio || '', 'number', 'min="1900" max="2100"'))}</div>${campo('Ideas de regalo (una por línea)', `<textarea name="ideas" rows="4">${esc((o.ideas || []).join('\n'))}</textarea>`)}`;
+  if(tipo === 'menu'){
+    html = `<h3>🍽️ ${esc(Nombre(o.comida))} · ${esc(Nombre(fDiaLargo.format(deISO(o.fecha))))}</h3>${campo('Plato', inp('plato', o.plato, 'text', 'list="listaPlatos" placeholder="Tortilla de patatas"'))}<datalist id="listaPlatos">${[...new Set([...db.recetas.map(r => r.nombre), ...Object.keys(RECETAS_BASE).map(Nombre)])].map(n => `<option value="${esc(n)}">`).join('')}</datalist>${campo('Ingredientes (uno por línea; se rellenan solos con los platos conocidos)', `<textarea name="ingredientes" rows="6">${esc((o.ingredientes || []).join('\n'))}</textarea>`)}`;
+    setTimeout(() => { const pi = $('#fEditar [name=plato]'), ta = $('#fEditar [name=ingredientes]'); pi?.addEventListener('change', () => { if(!ta.value.trim() || ta.dataset.auto){ const ing = ingredientesDe(pi.value); if(ing.length){ ta.value = ing.join('\n'); ta.dataset.auto = '1'; } } }); ta?.addEventListener('input', () => delete ta.dataset.auto); });
+  }
   if(tipo === 'rutina') html = `<h3>Recordatorio repetido</h3>${campo('Qué', inp('titulo', o.titulo))}${campo('Horas (separadas por comas; vacío = sin hora)', inp('horas', o.horas.join(', '), 'text', 'placeholder="10:00, 15:00, 22:00"'))}<div class="campo"><label>Días</label><div style="display:flex;gap:6px;flex-wrap:wrap">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<label style="display:flex;align-items:center;gap:4px;font-size:14px"><input type="checkbox" name="d${i + 1}" ${o.dias.includes(i + 1) ? 'checked' : ''}>${d}</label>`).join('')}</div></div>${campo('Cada cuántos días (1 = según los días marcados; 2 = un día sí y otro no)', inp('cada', o.cada || 1, 'number', 'min="1" max="30"'))}<div class="dos">${campo('Acaba (si es una sola hora)', inp('fin', o.fin || '', 'time'))}${campo('Desde', inp('desde', o.desde, 'date'))}</div>`;
   if(tipo === 'habito') html = `<h3>Hábito</h3>${campo('Nombre', inp('nombre', o.nombre))}<p>Racha: ${racha(o.id)} días · ${enSemana(o.id)}/7 esta semana.</p>`;
   if(tipo === 'nota') html = `<h3>Nota</h3>${campo('Texto', `<textarea name="texto" rows="6">${esc(o.texto)}</textarea>`)}`;
@@ -2690,6 +2919,14 @@ function editar(tipo, o){
       if(tipo === 'cumple'){
         if(acc === 'borrar' && !o.nueva){ quita('cumples', o.id); pila.push({desc:'borrar cumpleaños', fn:() => pon('cumples', o)}); }
         if(acc === 'guardar' && fd.nombre.trim()){ const c = {...o, nombre:Nombre(fd.nombre.trim()), fecha:fd.fecha ? fd.fecha.slice(5) : o.fecha, anio:+fd.anio || null, ideas:String(fd.ideas || '').split('\n').map(x => x.trim()).filter(Boolean)}; delete c.nueva; pon('cumples', c); }
+      }
+      if(tipo === 'menu'){
+        if(acc === 'borrar' && !o.nueva) quita('menu', o.id);
+        if(acc === 'guardar' && fd.plato.trim()){
+          const ingredientes = String(fd.ingredientes || '').split('\n').map(x => x.trim()).filter(Boolean).map(Nombre);
+          const m = {...o, plato:Nombre(fd.plato.trim()), ingredientes}; delete m.nueva; pon('menu', m);
+          if(ingredientes.length) pon('recetas', {id:claveReceta(m.plato), nombre:m.plato, ingredientes});   // se aprende la receta
+        }
       }
       if(tipo === 'rutina'){
         if(acc === 'borrar'){ quita('rutinas', o.id); pila.push({desc:'borrar recordatorio', fn:() => pon('rutinas', o)}); }
@@ -2736,7 +2973,7 @@ function abreAjustes(){
   $('#presuIn').value = db.ajustes.presupuesto || '';
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
-  llenaVoces(); pintaPush(); pintaBloqueo();
+  llenaVoces(); pintaPush(); pintaBloqueo(); pintaContactos();
   $('#conversaIn').checked = db.ajustes.conversa !== false; $('#personaIn').value = persona(); $('#saludoIn').checked = db.ajustes.saludo !== false; $('#sonidosIn').checked = db.ajustes.sonidos !== false;
   $('#ubicTxt').textContent = db.ajustes.ubic ? `Tiempo de: ${db.ajustes.ubic.lugar || 'tu zona'}${db.ajustes.ubic.auto ? ' (ubicación del aparato: se actualiza si te mueves)' : ''}.` : 'Sin ubicación: pon tu ciudad o usa la del aparato.';
   if(sync?.gist){
@@ -2880,7 +3117,7 @@ $('#bqTras').addEventListener('change', () => { const c = bqCfg(); if(c) guardaB
 $('#bBqFuera').onclick = () => { guardaBq(null); toast('Bloqueo quitado en este aparato'); };
 
 /* ================= pestañas y medidas (móvil) ================= */
-const TITULOS = {inicio:'', agenda:'Agenda', habitos:'Hábitos', gastos:'Gastos', fichas:'Fichas', notas:'Notas'};
+const TITULOS = {inicio:'', agenda:'Agenda', habitos:'Hábitos', gastos:'Gastos', menu:'Menú', fichas:'Fichas', notas:'Notas'};
 function cambiaTab(t){
   if(t === 'tareas') t = 'agenda';
   if(!(t in TITULOS)) t = 'inicio';
