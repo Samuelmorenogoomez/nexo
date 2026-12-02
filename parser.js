@@ -359,14 +359,18 @@
     if ((mx = /^(?:llama(?:r|me)?|marca(?:r)?|telefonea)\s+(?:a\s+|al\s+)?(.+?)\s*$/.exec(b)) && !/\b(a las|manana|hoy)\b/.test(b)) {
       const i = b.indexOf(mx[1]); return { tipo: 'llamar', nombre: capital(original.slice(i, i + mx[1].length).trim()) };
     }
-    if ((mx = /^(?:dile|di(?:le)?|escribele|escribe(?:le)?|manda(?:le)?|envia(?:le)?)\s+(?:un\s+)?(?:whatsapp|wasap|mensaje|wsp)?\s*(?:a|al)\s+(.+?)\s*(?:por (?:whatsapp|wasap|mensaje)\s*)?(?:que|:|,|diciendo(?: que)?)\s+(.+)$/.exec(b)) ||
-        (mx = /^(?:dile|escribele|escribe)\s+a\s+(\S+(?:\s+\S+)?)\s+por\s+(?:whatsapp|wasap)\s+(?:que\s+)?(.+)$/.exec(b)) ||
-        (mx = /^(?:whatsapp|wasap|mensaje)\s+(?:a|para)\s+()(.+)$/.exec(b))) {
-      if (!mx[1]) { const i = b.lastIndexOf(mx[2]); return { tipo: 'whatsapp', junto: original.slice(i, i + mx[2].length).trim() }; }
-      const i1 = b.indexOf(mx[1]), i2 = b.lastIndexOf(mx[2]);
-      let nombre = original.slice(i1, i1 + mx[1].length).replace(/\s+por\s+(whatsapp|wasap|mensaje)$/i, '').trim();
-      return { tipo: 'whatsapp', nombre: capital(nombre), texto: capital(original.slice(i2, i2 + mx[2].length).trim()) };
+    // WhatsApp: «manda un whatsap a Laura que llego tarde», «escribe un wasap a mamá: voy», «dile a Pedro que…», «whatsapp a mamá voy de camino»
+    const WA = '(?:whats?\\s?app?s?|wh?ats?ap+|guasap+|wass?ap+|wsp|mensajes?|msg)';
+    const VERBO_WA = '(?:dile|di|escribele|escribe(?:le|me)?|manda(?:le|me)?|envia(?:le|me)?|enviale|mandale|pon(?:le)?)';
+    if ((mx = new RegExp('^' + VERBO_WA + '\\s+(?:un\\s+|una\\s+|otro\\s+)?(' + WA + '\\s+)?(?:a|al|para)\\s+(.+)$').exec(b)) && (mx[1] || /^(dile|di|escribele|escribe(?:le)?)\b/.test(b)) ||
+        (mx = new RegExp('^()' + WA + '\\s+(?:a|al|para)\\s+(.+)$').exec(b))) {
+      const i = b.lastIndexOf(mx[2]); let resto = original.slice(i, i + mx[2].length).trim();
+      resto = resto.replace(new RegExp('^(.+?)\\s+por\\s+' + WA + '\\b', 'i'), '$1');          // «a Laura por whatsapp que…»
+      const corte = /^(.+?)\s*(?::|,|\s+que\s+|\s+diciendo(?:le)?(?: que)?\s+)(.+)$/i.exec(resto);
+      if (corte) return { tipo: 'whatsapp', nombre: capital(corte[1].trim()), texto: capital(corte[2].trim()) };
+      return { tipo: 'whatsapp', junto: resto };                                              // la app separa nombre y mensaje con tus contactos
     }
+    if (new RegExp('^' + VERBO_WA + '\\s+(?:un\\s+)?' + WA + '\\s*$').test(b)) return { tipo: 'whatsapp', junto: '' };
     if ((mx = /^(?:guarda(?:r)?|apunta|anota)?\s*(?:el\s+)?(?:telefono|numero|movil)\s+de\s+(.+?)\s+(?:es\s+)?(\+?[\d\s.-]{9,16})$/.exec(b)) ||
         (mx = /^(?:el\s+)?(?:telefono|numero|movil)\s+de\s+(.+?)\s+es\s+(\+?[\d\s.-]{9,16})$/.exec(b))) {
       const i1 = b.indexOf(mx[1]);

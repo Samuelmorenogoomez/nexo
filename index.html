@@ -968,8 +968,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 <div id="toast"></div>
 <div class="alarma" id="alarma"><div class="caja"><div>⏰</div><h2 id="alarmaTxt">¡Tiempo!</h2><button class="btn pri" id="bAlarmaOk">Parar</button></div></div>
 
-<script src="parser.js?v=24"></script>
-<script src="finanzas.js?v=24"></script>
+<script src="parser.js?v=25"></script>
+<script src="finanzas.js?v=25"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -2509,6 +2509,7 @@ async function ejecuta(a, voz, permiso){
     case 'whatsapp': {
       let nombre = a.nombre, texto = a.texto;
       if(a.junto){ const pal = a.junto.split(/\s+/); for(let k = Math.min(3, pal.length - 1); k >= 1; k--){ if(contactoExacto(pal.slice(0, k).join(' '))){ nombre = pal.slice(0, k).join(' '); texto = pal.slice(k).join(' '); break; } } if(!nombre){ nombre = pal[0]; texto = pal.slice(1).join(' '); } texto = Nombre(texto.replace(/^[:,]\s*/, '')); }
+      if(!String(nombre || '').trim()){ responde('¿A quién se lo mando? Dime por ejemplo «manda un WhatsApp a mamá: voy de camino».', voz); break; }
       const c = contactoDe(nombre);
       if(!c){ responde(`No tengo el teléfono de ${esc(Nombre(nombre))}. Dímelo así: «el teléfono de ${esc(nombre.toLowerCase())} es 612 345 678».`, voz); break; }
       const url = enlaceWa(c, texto);
