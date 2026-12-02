@@ -289,7 +289,6 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
     NEXO
   </div>
   <div class="estado">
-    <button class="pill" id="bInstalar" hidden style="color:#02141c;background:var(--cyan);border-color:var(--cyan);font-weight:700">Instalar</button>
     <button class="pill" id="pNube" title="Sincronización entre aparatos"><span class="dot" id="dNube"></span><span class="lbl">Nube</span></button>
     <button class="pill" id="pGoogle" title="Google Calendar"><span class="dot" id="dGoogle"></span><span class="lbl">Google</span></button>
     <button class="btnIco" id="bAjustes" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -1332,11 +1331,6 @@ setInterval(() => { if(!document.hidden && sync?.gist) syncNow(); }, 180000);
   $('#bCopCod')?.addEventListener('click', () => navigator.clipboard?.writeText(q.get('code')).then(() => toast('Copiado')));
   if(q.toString()) history.replaceState(null, '', location.pathname);
 })();
-// botón propio de instalar (Chrome no siempre enseña la opción en el menú)
-let avisoInstalar = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); avisoInstalar = e; $('#bInstalar').hidden = false; });
-addEventListener('appinstalled', () => { $('#bInstalar').hidden = true; avisoInstalar = null; toast('Nexo instalado: ya lo tienes en la pantalla de inicio'); });
-$('#bInstalar').onclick = async () => { if(!avisoInstalar) return; avisoInstalar.prompt(); const r = await avisoInstalar.userChoice; if(r.outcome === 'accepted') $('#bInstalar').hidden = true; avisoInstalar = null; };
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
