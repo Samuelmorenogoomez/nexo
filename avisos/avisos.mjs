@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const P = require('../parser.js');
+const FZ = require('../finanzas.js');
 
 const { GIST_ID, GIST_TOKEN, VAPID_PRIVATE } = process.env;
 const PRUEBA = process.env.PRUEBA === 'true';
@@ -45,7 +46,7 @@ const eur = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: '
 // ---- envío ----
 const subs = Object.values(db.push || {}).filter(x => x?.sub && !x.off).map(x => x.sub);
 const cuenta = { enviados: 0, fallos: 0 };
-for (const [k, f] of Object.entries(est.enviados)) if (f < sumaD(hoy, -20)) delete est.enviados[k];
+for (const [k, f] of Object.entries(est.enviados)) if (f < sumaD(hoy, -45)) delete est.enviados[k];
 const ya = k => !!est.enviados[k];
 const marca = k => { est.enviados[k] = hoy; };
 async function avisa(title, body, tag) {
@@ -54,7 +55,7 @@ async function avisa(title, body, tag) {
     catch { cuenta.fallos++; }
   }
 }
-const cfg = { resumen: true, tareas: true, gastos: true, semana: true, habitos: true, banco: true, hora: '08:00', umbral: 100, ...(db.ajustes?.avisos || {}) };
+const cfg = { resumen: true, tareas: true, gastos: true, alertas: true, semana: true, habitos: true, banco: true, hora: '08:00', umbral: 100, ...(db.ajustes?.avisos || {}) };
 
 // gasto real entre dos fechas: lo apuntado en Nexo más lo del banco que aún no se ha importado
 function gastado(a, b) {
@@ -124,6 +125,25 @@ if (cfg.gastos) {
   }
 }
 est.iniciado = true;
+
+// 3b. alertas: subidas de precio, cobros duplicados, comisiones y fijos que no llegan (de 8:00 a 22:30)
+if (cfg.alertas && ahora >= 8 * 60 && ahora <= 22 * 60 + 30) {
+  const base = (db.gastos || []).filter(g => !g.previsto || g.fecha <= hoy);
+  const ids = new Set(base.map(g => g.id)), ebs = new Set(base.map(g => g.eb).filter(Boolean)), borr = db.borrados || {};
+  const internos = FZ.traspasosInternos(banco.movs || []);
+  // lo del banco que la app aún no ha importado (si no la has abierto desde la última lectura)
+  const nuevos = (banco.movs || []).filter(m => m.imp < 0 && !m.propio && !internos.has(m.id) && !FZ.noCuenta(m) && !ids.has(m.id) && !ebs.has(m.id) && !borr[m.id])
+    .map(m => { const c = FZ.conceptoBanco(m, banco.cuentas); return { id: m.id, importe: -m.imp, concepto: c, categoria: P.categoria(P.sinTildes((c + ' ' + m.txt).toLowerCase())), fecha: m.f, txt: m.txt }; });
+  const gastos = [...base, ...nuevos];
+  const marcas = Object.fromEntries((db.fijos || []).map(f => [f.key, f.estado]));
+  const primeraVez = !est.alertasIniciadas;
+  for (const a of FZ.alertasGastos(gastos, FZ.detectaFijos(gastos, marcas, hoy), hoy)) {
+    if (ya('al|' + a.id)) continue;
+    marca('al|' + a.id);
+    if (!primeraVez) await avisa(a.titulo, a.texto, 'alerta-' + a.tipo);
+  }
+  est.alertasIniciadas = true;
+}
 
 // 4. permiso del banco a punto de caducar
 if (cfg.banco) {

@@ -362,6 +362,34 @@ body[data-tab=inicio] #pHabitos .dias7{display:none}
 .cat:hover{background:rgba(110,160,255,.08)}
 .cat.act{background:rgba(110,160,255,.14);box-shadow:inset 0 0 0 1px var(--line2)}
 .cat.apagada{opacity:.4}
+/* bloqueo */
+.bloqueo{display:none}
+body.bloqueado>:not(.bloqueo):not(script):not(svg){visibility:hidden}
+body.bloqueado .bloqueo{display:grid;position:fixed;inset:0;z-index:200;place-items:center;background:radial-gradient(700px 500px at 50% 30%,rgba(42,107,255,.25),transparent 70%),#030814;padding:24px}
+.bq{text-align:center;width:min(320px,100%)}
+.bqLogo{width:72px;height:72px;filter:drop-shadow(0 0 18px rgba(76,155,255,.8));animation:late 3s ease-in-out infinite}
+.bq h2{margin:14px 0 4px;font:600 22px Sora,sans-serif}
+.bq p{color:var(--dim);margin:0 0 18px}
+.bq .btn{width:100%;padding:12px;margin-bottom:18px}
+.pinDots{display:flex;justify-content:center;gap:12px;height:18px;margin-bottom:18px}
+.pinDots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2)}
+.pinDots i.si{background:var(--azul);border-color:var(--azul);box-shadow:0 0 10px var(--azul)}
+.pinDots.mal{animation:sacude .4s}
+@keyframes sacude{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.teclado:empty{display:none}
+.teclado button{height:66px;width:66px;justify-self:center;border-radius:50%;border:1px solid var(--line2);background:rgba(16,30,62,.6);font:500 24px Sora,sans-serif;color:#fff}
+.teclado button:active{background:rgba(42,107,255,.4)}
+.teclado button.vacio2{visibility:hidden}
+.teclado button.borra{font-size:18px}
+/* alertas de gastos */
+.alertas{display:grid;gap:8px;margin-bottom:12px}
+.alerta{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,181,71,.35);background:linear-gradient(90deg,rgba(255,181,71,.14),rgba(255,181,71,.04));cursor:pointer}
+.alerta .ai{font-size:18px}
+.alerta .txt{flex:1;min-width:0}
+.alerta b{display:block;font-weight:600;font-size:14px}
+.alerta small{color:#e9d6b0;font-size:12.5px}
+.alerta .x{opacity:.6;border:0;background:none;color:var(--dim);width:28px;height:28px;border-radius:50%}
 /* previsión y fijos */
 .prevSig{border-radius:14px;padding:14px 16px;background:linear-gradient(135deg,rgba(167,139,250,.22),rgba(42,107,255,.12));border:1px solid rgba(167,139,250,.3);margin-bottom:10px}
 .prevSig small{color:#cdbfff;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
@@ -530,6 +558,17 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 </style>
 </head>
 <body data-tab="inicio">
+<script>try{ if(localStorage.getItem('nexo.bloqueo')) document.body.classList.add('bloqueado'); }catch(e){}</script>
+<div class="bloqueo" id="bloqueo">
+  <div class="bq">
+    <svg class="bqLogo" viewBox="0 0 40 40" fill="none"><use href="#i-logo"/></svg>
+    <h2>Nexo está bloqueado</h2>
+    <p id="bqTxt">Usa tu huella o tu PIN</p>
+    <button class="btn pri" id="bqHuella" hidden>Desbloquear con huella</button>
+    <div class="pinDots" id="pinDots"></div>
+    <div class="teclado" id="teclado"></div>
+  </div>
+</div>
 <div class="fondo"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-inicio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
@@ -560,7 +599,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <button class="ajustesL" id="bAjustes" title="Ajustes"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
   <div class="perfil" id="perfil" title="Ajustes">
     <div class="avatar" id="avatar">N</div>
-    <div class="txt"><b id="perfilNombre">Tú</b><small><span><i class="dot" id="dNube"></i>Nube</span><span><i class="dot" id="dGoogle"></i>Google</span></small></div>
+    <div class="txt"><b id="perfilNombre">Tú</b><small><span><i class="dot" id="dNube"></i>Nube</span><span hidden><i class="dot" id="dGoogle"></i>Google</span></small></div>
   </div>
 </aside>
 
@@ -651,7 +690,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </section>
 
     <section class="panel" id="pAgenda">
-      <div class="ph"><span class="ico"><svg><use href="#i-agenda"/></svg></span><h2>Agenda</h2><span class="num" id="numTareas" title="Tareas pendientes"></span><div class="mas"><button class="mini" id="bHoyCal">Hoy</button><button class="mini" id="bRefG" title="Actualizar Google Calendar">Actualizar</button></div></div>
+      <div class="ph"><span class="ico"><svg><use href="#i-agenda"/></svg></span><h2>Agenda</h2><span class="num" id="numTareas" title="Tareas pendientes"></span><div class="mas"><button class="mini" id="bHoyCal">Hoy</button><button class="mini" id="bRefG" title="Actualizar Google Calendar" hidden>Actualizar</button></div></div>
       <div id="avisoG"></div>
       <div class="mes"><button class="flecha" id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button class="flecha" id="calSig" aria-label="Mes siguiente">›</button></div>
       <div class="cal" id="cal"></div>
@@ -727,6 +766,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     <div class="botones"><button class="btn pri" id="bSyncConectar">Conectar</button></div>
   </div>
 
+  <div hidden>
   <h4>Google Calendar</h4>
   <div id="gOn" hidden>
     <p><span class="ok">●</span> <span id="gTxt">Conectado</span></p>
@@ -747,6 +787,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </details>
   </div>
   <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px"><input type="checkbox" id="gAuto"> Renovar el permiso de Google solo, al tocar la pantalla (Google lo pide cada hora)</label>
+  </div>
 
   <h4>Avisos en el móvil</h4>
   <p id="pushTxt"></p>
@@ -755,10 +796,20 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     <label><input type="checkbox" data-aviso="resumen"> Resumen por la mañana a las <input type="time" id="avHora" style="width:auto;padding:2px 6px"></label>
     <label><input type="checkbox" data-aviso="tareas"> Tareas con hora y eventos de Nexo</label>
     <label><input type="checkbox" data-aviso="gastos"> Gasto grande del banco, desde <input type="number" id="avUmbral" min="10" step="10" style="width:80px;padding:2px 6px"> €, y presupuesto al 80 % y al 100 %</label>
+    <label><input type="checkbox" data-aviso="alertas"> Alertas de gastos: subidas de precio, cobros duplicados, comisiones y fijos que no llegan</label>
     <label><input type="checkbox" data-aviso="semana"> Resumen de la semana (domingo a las 20:00)</label>
     <label><input type="checkbox" data-aviso="habitos"> Hábitos sin marcar (a las 21:00)</label>
     <label><input type="checkbox" data-aviso="banco"> Permiso del banco a punto de caducar</label>
   </div>
+
+  <h4>Bloqueo</h4>
+  <p id="bqEstado"></p>
+  <div class="dos">
+    <div class="campo"><label>PIN (4 a 6 números)</label><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••" autocomplete="new-password"></div>
+    <div class="campo"><label>Pedirlo otra vez si sales de Nexo durante</label><select id="bqTras"><option value="0">Siempre</option><option value="1">1 minuto</option><option value="5">5 minutos</option><option value="15">15 minutos</option><option value="60">1 hora</option></select></div>
+  </div>
+  <div class="botones" style="margin-top:0"><button class="btn" id="bPinGuardar">Guardar PIN</button><button class="btn pri" id="bHuellaOn">Usar mi huella</button><button class="btn peli" id="bBqFuera">Quitar bloqueo</button></div>
+  <p style="font-size:12px;color:var(--dim)">Cada aparato tiene su propio bloqueo. La huella la comprueba tu propio móvil; Nexo no la ve ni la guarda.</p>
 
   <h4>Tiempo</h4>
   <p id="ubicTxt"></p>
@@ -815,10 +866,11 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
 <div id="toast"></div>
 
-<script src="parser.js?v=13"></script>
+<script src="parser.js?v=14"></script>
+<script src="finanzas.js?v=14"></script>
 <script>
 'use strict';
-const P = window.NexoParser;
+const P = window.NexoParser, FZ = window.NexoFinanzas;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -949,35 +1001,9 @@ function fechaMov(m){
   }
   return m.f;
 }
-// Sale de una cuenta conectada y entra en otra el mismo importe (±3 días): es dinero tuyo moviéndose
-// (traspaso, recarga de Revolut…), no un gasto ni un ingreso.
-function traspasosInternos(movs){
-  const s = new Set(), entradas = movs.filter(m => m.imp > 0);
-  for(const o of movs.filter(m => m.imp < 0)){
-    const i = entradas.find(x => !s.has(x.id) && x.c !== o.c && Math.abs(x.imp + o.imp) < 0.005 && Math.abs(deISO(x.f) - deISO(o.f)) <= 3 * 864e5);
-    if(i){ s.add(o.id); s.add(i.id); }
-  }
-  return s;
-}
-// Movimientos que no son gasto ni ingreso: dinero tuyo moviéndose (Revolut «To EUR», recargas desde tu
-// otro banco), el préstamo que te ingresan o el pago del recibo de la tarjeta de crédito.
-function noCuenta(m){
-  const t = P.sinTildes(String(m.txt || '')), cod = String(m.cod || '').toUpperCase();
-  if(cod === 'TOPUP' || cod === 'LOAN' || cod === 'EXCHANGE') return true;
-  if(/^to [a-z]{3}$|^exchanged? to\b|^to (pocket|savings|vault)|\b(hucha|vault|pocket)\b/i.test(t)) return true;
-  if(/^payment from\b|^top.?up\b|^recarga\b/i.test(t)) return true;
-  if(/^personal loan$|prestamo concedido|disposicion (de )?prestamo/i.test(t) && m.imp > 0) return true;
-  if(/\b(credit card repayment|tarjeta de credito|pago (de )?tarjeta de credito|liquidacion (de )?tarjeta)\b/i.test(t)) return true;
-  return false;
-}
-// Algunos conceptos del banco con nombre propio
-function conceptoBanco(m){
-  const t = P.sinTildes(String(m.txt || '')), cuenta = banco?.cuentas?.find(c => c.id === m.c);
-  if(/cuota de hipoteca/i.test(t)) return 'Hipoteca' + (/\bING\b/.test(m.txt) ? ' ING' : '');
-  if(/^repayment$/i.test(t) || String(m.cod).toUpperCase() === 'LOAN_PAYMENT') return 'Préstamo' + (cuenta?.banco ? ' ' + cuenta.banco : '');
-  if(/^cargo prima seguro/i.test(t)) return 'Seguro (prima)';
-  return P.limpiaBanco(m.txt).replace(/^Cargo /, '');
-}
+const traspasosInternos = movs => FZ.traspasosInternos(movs);
+const noCuenta = m => FZ.noCuenta(m);
+const conceptoBanco = m => FZ.conceptoBanco(m, banco?.cuentas);
 function importaBanco(){
   if(!banco?.movs) return 0;
   let n = 0, cambios = 0;
@@ -1333,39 +1359,14 @@ function recategoriza(){
 let filtroCuenta = '', filtroCat = '';
 
 /* ================= gastos fijos y previsión ================= */
-const mediana = a => { const o = [...a].sort((x, y) => x - y), n = o.length; return !n ? 0 : n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2; };
-// «Netflix International» y «Netflix» → misma clave; se ignoran números y signos
-const claveGasto = g => { const t = P.sinTildes(String(g.concepto || '').toLowerCase()); return t.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 2).join(' ') || t; };
-// Un gasto es fijo si sale en 2 meses o más, una vez al mes (cada 20–40 días) y con importes parecidos.
-// Lo que marques a mano («fijo sí» o «fijo no») manda sobre lo detectado.
+const mediana = FZ.mediana, claveGasto = FZ.claveGasto;
 function fijosDetectados(){
-  const h = hoyISO(), mes = h.slice(0, 7), hoyD = new Date();
-  const marcas = Object.fromEntries(db.fijos.map(f => [f.key, f.estado]));
-  const grupos = {};
-  for(const g of db.gastos) if(!g.ingreso && esReal(g) && g.fecha >= sumaD(h, -125) && g.fecha <= h) (grupos[claveGasto(g)] ||= []).push(g);
-  const out = [];
-  for(const [k, gs] of Object.entries(grupos)){
-    if(marcas[k] === 'no') continue;
-    gs.sort((a, b) => a.fecha.localeCompare(b.fecha));
-    // total de cada mes (una cuota puede venir partida en dos cargos el mismo día)
-    const porMes = {}; for(const g of gs) porMes[g.fecha.slice(0, 7)] = (porMes[g.fecha.slice(0, 7)] || 0) + g.importe;
-    const meses = Object.keys(porMes).sort(), totales = meses.map(m => porMes[m]);
-    const idx = m => +m.slice(0, 4) * 12 + +m.slice(5, 7);
-    let auto = false;
-    // todos los meses seguidos, como mucho 2 cargos al mes y totales parecidos (con 2 meses, casi iguales)
-    if(meses.length >= 2 && gs.length <= meses.length * 2 && meses.every((m, i) => !i || idx(m) - idx(meses[i - 1]) === 1)){
-      const med = mediana(totales);
-      auto = totales.every(v => Math.abs(v - med) <= (meses.length === 2 ? Math.max(.5, med * .03) : Math.max(2, med * .35)));
-    }
-    if(!auto && marcas[k] !== 'si') continue;
-    const ult = gs[gs.length - 1], ultimos = totales.slice(-3);
-    const dia = Math.round(mediana(gs.map(g => +g.fecha.slice(8, 10))));
-    const cobrado = gs.some(g => g.fecha.slice(0, 7) === mes);
-    const fechaEn = (y, m) => iso(new Date(y, m, Math.min(dia, new Date(y, m + 1, 0).getDate())));
-    const proximo = cobrado ? fechaEn(hoyD.getFullYear(), hoyD.getMonth() + 1) : fechaEn(hoyD.getFullYear(), hoyD.getMonth());
-    out.push({key:k, nombre:ult.concepto, categoria:ult.categoria, importe:ultimos.reduce((a, b) => a + b, 0) / ultimos.length, variable:Math.max(...ultimos) - Math.min(...ultimos) > .5, dia, cobrado, proximo, ultimoId:ult.id, forzado:marcas[k] === 'si'});
-  }
-  return out.sort((a, b) => a.proximo.localeCompare(b.proximo));
+  return FZ.detectaFijos(db.gastos.filter(esReal), Object.fromEntries(db.fijos.map(f => [f.key, f.estado])), hoyISO());
+}
+// Alertas de gastos que aún no has descartado en este aparato
+function alertas(){
+  const ocultas = new Set(lsJSON('nexo.alertasOcultas') || []);
+  return FZ.alertasGastos(db.gastos.filter(esReal), fijosDetectados(), hoyISO()).filter(a => !ocultas.has(a.id));
 }
 // Gasto extraordinario: lo marcas tú, o es grande (300 € o más) y no es fijo. No se repite en la previsión.
 const esExtra = (g, claves) => g.extra === true || (g.extra !== false && g.importe >= 300 && !claves.has(claveGasto(g)));
@@ -1396,7 +1397,9 @@ function prevision(){
 function pintaFijos(){
   const p = prevision(), pr = +db.ajustes.presupuesto || 0;
   const nomMes = new Intl.DateTimeFormat('es-ES', {month:'long'}).format(p.mesSig);
-  $('#prevision').innerHTML = `<div class="prevSig"><small>Previsión de ${esc(nomMes)}</small><b>≈ ${esc(eur0(p.totalSig))}</b><span>Fijos ${esc(eur0(p.fijosSig))}${p.prevSig ? ' · previstos ' + esc(eur0(p.prevSig)) : ''} · variable ≈ ${esc(eur0(p.variableSig))}</span></div>
+  const als = alertas(), ICO_AL = {sube:'📈', dup:'⚠️', com:'🧾', falta:'⏳'};
+  const htmlAl = als.length ? '<div class="alertas">' + als.map(a => `<div class="alerta" data-gasto="${esc(a.gastoId)}"><span class="ai">${ICO_AL[a.tipo]}</span><span class="txt"><b>${esc(a.titulo)}</b><small>${esc(a.texto)}</small></span><button class="x" data-oculta-alerta="${esc(a.id)}" title="Entendido" aria-label="Descartar">✕</button></div>`).join('') + '</div>' : '';
+  $('#prevision').innerHTML = htmlAl + `<div class="prevSig"><small>Previsión de ${esc(nomMes)}</small><b>≈ ${esc(eur0(p.totalSig))}</b><span>Fijos ${esc(eur0(p.fijosSig))}${p.prevSig ? ' · previstos ' + esc(eur0(p.prevSig)) : ''} · variable ≈ ${esc(eur0(p.variableSig))}</span></div>
     <details class="desglose"><summary>Cómo sale esta cifra</summary>
       <div><b>Fijos</b>: ${esc(eur0(p.fijosSig))} (la lista de abajo)</div>
       ${p.prevSig ? `<div><b>Pagos previstos</b> para ese mes: ${esc(eur0(p.prevSig))}</div>` : ''}
@@ -1444,7 +1447,7 @@ const VAPID_PUB = 'BOtxrIj-GI9PSVZ5vFKF_1iCIj28S3SEzqMmCNw3nCHgUpXVGGBJ5UIZV2z3s
 const pushPosible = () => location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const b64uToU8 = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 const nombreAparato = () => /Android/i.test(navigator.userAgent) ? 'Móvil Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : 'PC';
-const avisosCfg = () => ({resumen:true, tareas:true, gastos:true, semana:true, habitos:true, banco:true, hora:'08:00', umbral:100, ...(db.ajustes.avisos || {})});
+const avisosCfg = () => ({resumen:true, tareas:true, gastos:true, alertas:true, semana:true, habitos:true, banco:true, hora:'08:00', umbral:100, ...(db.ajustes.avisos || {})});
 const pushAqui = () => !!db.push[DEV]?.sub && !db.push[DEV]?.off && typeof Notification !== 'undefined' && Notification.permission === 'granted';
 function pintaPush(){
   const otros = Object.entries(db.push).filter(([k, v]) => k !== DEV && v?.sub && !v.off).map(([, v]) => v.nombre || 'otro aparato');
@@ -1663,7 +1666,7 @@ function pintaAgenda(){
   }
   $('#agenda').innerHTML = lista;
   let aviso = '';
-  if(!gConfig()) aviso = `<div class="aviso">Google Calendar sin conectar: los eventos se guardan solo en Nexo.<button class="mini" data-abre-ajustes>Conectar</button></div>`;
+  if(!gConfig()) aviso = '';
   else if(!gValido()) aviso = `<div class="aviso">Google pide permiso otra vez${gCache.at ? ' · datos de ' + esc(haceCuanto(gCache.at)) : ''}.<button class="mini" id="bGTok">Renovar</button></div>`;
   else if(gErr) aviso = `<div class="aviso">${esc(gErr)}</div>`;
   $('#avisoG').innerHTML = aviso;
@@ -2064,6 +2067,7 @@ document.addEventListener('click', e => {
   }
   const fc = t.closest('[data-compra]');
   if(fc){ const c = db.compra.find(x => x.id === fc.dataset.compra); if(c){ c.hecha = !c.hecha; pon('compra', c); pintaTareas(); } return; }
+  const oa = t.closest('[data-oculta-alerta]'); if(oa){ const o = new Set(lsJSON('nexo.alertasOcultas') || []); o.add(oa.dataset.ocultaAlerta); lsSet('nexo.alertasOcultas', JSON.stringify([...o].slice(-200))); pintaFijos(); return; }
   const fc2 = t.closest('[data-filtro]'); if(fc2){ filtroCuenta = fc2.dataset.filtro; pintaGastos(); return; }
   const fcat = t.closest('[data-cat]'); if(fcat){ filtroCat = filtroCat === fcat.dataset.cat ? '' : fcat.dataset.cat; pintaGastos(); if(filtroCat && movil()) $('#movs').scrollIntoView({behavior:'smooth', block:'start'}); return; }
   const fg = t.closest('[data-gasto]');
@@ -2161,7 +2165,7 @@ function abreAjustes(){
   $('#presuIn').value = db.ajustes.presupuesto || '';
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
-  llenaVoces(); pintaPush();
+  llenaVoces(); pintaPush(); pintaBloqueo();
   $('#ubicTxt').textContent = db.ajustes.ubic ? `Tiempo de: ${db.ajustes.ubic.lugar || 'tu zona'}${db.ajustes.ubic.auto ? ' (ubicación del aparato: se actualiza si te mueves)' : ''}.` : 'Sin ubicación: pon tu ciudad o usa la del aparato.';
   if(sync?.gist){
     $('#mdUrl').textContent = `https://api.github.com/gists/${sync.gist}/comments`;
@@ -2226,6 +2230,78 @@ $('#bGFuera').onclick = () => {
 $$('[data-copia]').forEach(b => b.onclick = () => { navigator.clipboard?.writeText($('#' + b.dataset.copia).textContent).then(() => toast('Copiado')); });
 $('#bExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 1)], {type:'application/json'})); a.download = `nexo-${hoyISO()}.json`; a.click(); };
 
+/* ================= bloqueo con huella o PIN (en este aparato) ================= */
+const bqCfg = () => lsJSON('nexo.bloqueo');
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function hashPin(pin, sal){ return b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sal + ':' + pin))); }
+let pinEscrito = '', fallos = 0, esperaHasta = 0, ocultoDesde = 0;
+function pintaTeclado(){
+  const c = bqCfg(), largo = c?.pin?.largo || 4;
+  $('#pinDots').innerHTML = c?.pin ? [...Array(largo)].map((_, i) => `<i class="${i < pinEscrito.length ? 'si' : ''}"></i>`).join('') : '';
+  $('#teclado').innerHTML = c?.pin ? [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button class="${k === '' ? 'vacio2' : k === '⌫' ? 'borra' : ''}" data-tecla="${k}">${k}</button>`).join('') : '';
+}
+function bloquea(){
+  const c = bqCfg(); if(!c) return;
+  pinEscrito = ''; document.body.classList.add('bloqueado');
+  $('#bqHuella').hidden = !c.huella;
+  $('#bqTxt').textContent = c.huella && c.pin ? 'Usa tu huella o tu PIN' : c.huella ? 'Usa tu huella' : 'Escribe tu PIN';
+  pintaTeclado();
+  if(c.huella) setTimeout(pideHuella, 250);
+}
+function desbloquea(){ document.body.classList.remove('bloqueado'); pinEscrito = ''; fallos = 0; medirMando(); }
+async function pideHuella(){
+  const c = bqCfg(); if(!c?.huella || !document.body.classList.contains('bloqueado')) return;
+  try{
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rpId:location.hostname, allowCredentials:[{type:'public-key', id:deB64u(c.huella)}], userVerification:'required', timeout:60000}});
+    desbloquea();
+  }catch{ $('#bqTxt').textContent = c.pin ? 'No se pudo con la huella: usa tu PIN' : 'Toca el botón para probar otra vez'; }
+}
+$('#bqHuella').onclick = pideHuella;
+$('#teclado').addEventListener('click', async e => {
+  const b = e.target.closest('[data-tecla]'); if(!b) return;
+  const c = bqCfg(), k = b.dataset.tecla;
+  if(Date.now() < esperaHasta){ $('#bqTxt').textContent = `Demasiados intentos: espera ${Math.ceil((esperaHasta - Date.now()) / 1000)} s`; return; }
+  if(k === '⌫'){ pinEscrito = pinEscrito.slice(0, -1); pintaTeclado(); return; }
+  pinEscrito += k; pintaTeclado();
+  if(pinEscrito.length < c.pin.largo) return;
+  if(await hashPin(pinEscrito, c.pin.sal) === c.pin.hash){ desbloquea(); return; }
+  fallos++; pinEscrito = ''; $('#pinDots').classList.add('mal'); setTimeout(() => $('#pinDots').classList.remove('mal'), 400);
+  if(fallos >= 5){ esperaHasta = Date.now() + 30000; fallos = 0; $('#bqTxt').textContent = 'Demasiados intentos: espera 30 s'; } else $('#bqTxt').textContent = 'PIN incorrecto';
+  pintaTeclado();
+});
+document.addEventListener('visibilitychange', () => {
+  const c = bqCfg(); if(!c) return;
+  if(document.hidden){ ocultoDesde = Date.now(); return; }
+  if(!document.body.classList.contains('bloqueado') && Date.now() - ocultoDesde >= (+c.tras || 0) * 60000) bloquea();
+});
+function pintaBloqueo(){
+  const c = bqCfg();
+  $('#bqEstado').innerHTML = !c ? 'Sin bloqueo en este aparato.' : `<span class="ok">●</span> Activado con ${[c.huella && 'huella', c.pin && 'PIN'].filter(Boolean).join(' y ')}.`;
+  $('#bqTras').value = String(c?.tras ?? 5); $('#bBqFuera').hidden = !c;
+  $('#bHuellaOn').textContent = c?.huella ? 'Volver a registrar la huella' : 'Usar mi huella';
+}
+const guardaBq = c => { if(c && (c.huella || c.pin)) lsSet('nexo.bloqueo', JSON.stringify(c)); else lsDel('nexo.bloqueo'); pintaBloqueo(); };
+$('#bPinGuardar').onclick = async () => {
+  const pin = $('#pinIn').value.trim();
+  if(!/^\d{4,6}$/.test(pin)){ toast('El PIN son 4, 5 o 6 números'); return; }
+  const sal = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  guardaBq({tras:+$('#bqTras').value || 0, ...(bqCfg() || {}), pin:{sal, hash:await hashPin(pin, sal), largo:pin.length}});
+  $('#pinIn').value = ''; toast('PIN guardado');
+};
+$('#bHuellaOn').onclick = async () => {
+  try{
+    if(!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())){ toast('Este aparato no tiene huella disponible para webs: usa un PIN'); return; }
+    const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:'Nexo', id:location.hostname},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)), name:'nexo', displayName:'Nexo'}, pubKeyCredParams:[{type:'public-key', alg:-7}, {type:'public-key', alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform', userVerification:'required', residentKey:'discouraged'}, timeout:60000, attestation:'none'}});
+    guardaBq({tras:+$('#bqTras').value || 0, ...(bqCfg() || {}), huella:b64u(cred.rawId)});
+    toast('Huella lista: Nexo la pedirá al abrirlo');
+  }catch(e){ toast('No se pudo registrar la huella'); }
+};
+$('#bqTras').addEventListener('change', () => { const c = bqCfg(); if(c) guardaBq({...c, tras:+$('#bqTras').value}); });
+$('#bBqFuera').onclick = () => { guardaBq(null); toast('Bloqueo quitado en este aparato'); };
+
 /* ================= pestañas y medidas (móvil) ================= */
 const TITULOS = {inicio:'', agenda:'Agenda', habitos:'Hábitos', gastos:'Gastos', notas:'Notas'};
 function cambiaTab(t){
@@ -2257,6 +2333,7 @@ document.addEventListener('pointerdown', e => {
 
 /* ================= arranque ================= */
 recategoriza(); pinta(); medirMando();
+if(bqCfg()) bloquea();
 setInterval(() => { pintaReloj(); }, 5000);
 setInterval(() => { pintaResumen(); pintaHoy(); pintaTiempo(); pintaActividad(); }, 60000);
 cargaTiempo(); actualizaUbicacion();
