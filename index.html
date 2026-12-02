@@ -386,13 +386,24 @@ body.bloqueado .bloqueo{display:grid;position:fixed;inset:0;z-index:200;place-it
 .teclado button.vacio2{visibility:hidden}
 .teclado button.borra{font-size:18px}
 /* fichas */
-.fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.fichas{columns:3 330px;column-gap:16px}
+.fichas>.ficha{break-inside:avoid;margin-bottom:16px}
 .ficha{border:1px solid var(--line);border-radius:16px;padding:16px;background:linear-gradient(180deg,rgba(18,34,72,.55),rgba(8,16,36,.55))}
 .ficha .fh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .ficha .fe{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:rgba(76,155,255,.14);box-shadow:inset 0 0 0 1px rgba(110,170,255,.2)}
 .ficha h3{margin:0;font:600 18px Sora,sans-serif}
 .ficha .fs{color:var(--dim);font-size:13px}
 .ficha .fh .mini{margin-left:auto}
+.ficha .fh{cursor:pointer}
+.ficha .resumenF{font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ficha:not(.abierta) .detalleF{display:none}
+.ficha.abierta .resumenF{display:none}
+.ficha .flechaF{margin-left:auto;color:var(--dim);transition:transform .2s;font-size:14px}
+.ficha.abierta .flechaF{transform:rotate(90deg)}
+.ficha:not(.abierta){padding:12px 16px}
+.ficha:not(.abierta) .fh{margin-bottom:4px}
+.ficha:not(.abierta) .fe{width:42px;height:42px;font-size:22px}
+
 .fdatos{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:6px 0 4px}
 .fdatos span{color:var(--dim)}
 .fdatos b{font-weight:500;word-break:break-word}
@@ -772,7 +783,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     </section>
 
     <section class="panel" id="pFichas">
-      <div class="ph"><span class="ico"><svg><use href="#i-fichas"/></svg></span><h2>Fichas</h2><div class="mas"><button class="mini" data-nueva-ficha="mascota">+ Mascota</button><button class="mini" data-nueva-ficha="coche">+ Coche</button><button class="mini" data-nueva-ficha="casa">+ Casa</button></div></div>
+      <div class="ph"><span class="ico"><svg><use href="#i-fichas"/></svg></span><h2>Fichas</h2><div class="mas"><button class="mini" data-nueva-ficha="mascota">+ Mascota</button><button class="mini" data-nueva-ficha="coche">+ Vehículo</button><button class="mini" data-nueva-ficha="casa">+ Casa</button></div></div>
+      <div class="filtroC" id="filtroFichas"></div>
       <div class="fichas" id="fichas"></div>
     </section>
 
@@ -912,8 +924,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 
 <div id="toast"></div>
 
-<script src="parser.js?v=21"></script>
-<script src="finanzas.js?v=21"></script>
+<script src="parser.js?v=23"></script>
+<script src="finanzas.js?v=23"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1414,16 +1426,26 @@ $('#respuesta').addEventListener('click', e => {
 /* ================= fichas: mascotas, coche y casa ================= */
 const CAMPOS_FICHA = {
   mascota:[['especie', 'Especie', ['Perro', 'Gato', 'Otro']], ['raza', 'Raza'], ['nacimiento', 'Nacimiento', 'date'], ['chip', 'Nº de chip'], ['veterinario', 'Veterinario (nombre y teléfono)'], ['medicacion', 'Medicación o dieta'], ['palabras', 'Palabras de sus gastos (separadas por comas)']],
-  coche:[['modelo', 'Marca y modelo'], ['matricula', 'Matrícula'], ['anio', 'Año', 'number'], ['km', 'Kilómetros', 'number'], ['seguro', 'Seguro (compañía y póliza)'], ['taller', 'Taller de confianza'], ['palabras', 'Palabras de sus gastos (separadas por comas)']],
+  coche:[['tipoV', 'Tipo', ['Coche', 'Moto']], ['modelo', 'Marca y modelo'], ['matricula', 'Matrícula'], ['anio', 'Año', 'number'], ['km', 'Kilómetros', 'number'], ['seguro', 'Seguro (compañía y póliza)'], ['taller', 'Taller de confianza'], ['palabras', 'Palabras de sus gastos (separadas por comas)']],
   casa:[['direccion', 'Dirección'], ['luz', 'Luz'], ['agua', 'Agua'], ['gas', 'Gas'], ['internet', 'Internet y móvil'], ['seguroHogar', 'Seguro del hogar'], ['comunidad', 'Comunidad o administrador'], ['palabras', 'Palabras de sus gastos (separadas por comas)']],
 };
+// Pautas orientativas: cada veterinario y comunidad puede variar (la rabia, por ejemplo). Se editan en cada ficha.
+const COMUNES_MASCOTA = [['Desparasitación interna', 3], ['Desparasitación externa (pipeta o collar)', 1], ['Revisión en el veterinario', 12]];
+const PLANTILLAS_MASCOTA = {
+  Perro:[['Vacuna de la rabia', 12], ['Vacuna polivalente (moquillo, parvovirus, hepatitis, leptospirosis)', 12], ['Vacuna de la leishmania', 12], ['Vacuna de la tos de las perreras', 12], ...COMUNES_MASCOTA],
+  Gato:[['Vacuna trivalente felina (rinotraqueítis, calicivirus, panleucopenia)', 12], ['Vacuna de la leucemia felina', 12], ['Vacuna de la rabia', 12], ...COMUNES_MASCOTA],
+  Otro:[['Vacuna', 12], ...COMUNES_MASCOTA],
+};
+const PLANTILLAS_VEHICULO = {
+  Coche:[['ITV', 12], ['Seguro del coche', 12], ['Revisión y aceite', 12], ['Impuesto de circulación', 12], ['Neumáticos', 36]],
+  Moto:[['ITV', 24], ['Seguro de la moto', 12], ['Revisión y aceite', 12], ['Impuesto de circulación', 12], ['Neumáticos', 24], ['Kit de arrastre (cadena)', 24]],
+};
+const plantillasDe = (clase, tipo) => clase === 'mascota' ? PLANTILLAS_MASCOTA[tipo] || PLANTILLAS_MASCOTA.Perro : clase === 'coche' ? PLANTILLAS_VEHICULO[tipo] || PLANTILLAS_VEHICULO.Coche : PLANTILLAS[clase];
 const PLANTILLAS = {
-  mascota:[['Vacuna anual', 12], ['Desparasitación interna', 3], ['Desparasitación externa', 1], ['Revisión en el veterinario', 12]],
-  coche:[['ITV', 12], ['Seguro del coche', 12], ['Revisión y aceite', 12], ['Impuesto de circulación', 12], ['Neumáticos', 36]],
   casa:[['Seguro del hogar', 12], ['Revisión de la caldera', 24], ['Limpieza de filtros del aire', 6], ['IBI', 12]],
 };
 const CATS_FICHA = {mascota:['Mascotas'], coche:['Coche'], casa:['Vivienda', 'Suministros']};
-const iconoFicha = f => f.clase === 'coche' ? '🚗' : f.clase === 'casa' ? '🏠' : f.especie === 'Gato' ? '🐱' : f.especie === 'Perro' ? '🐶' : '🐾';
+const iconoFicha = f => f.clase === 'coche' ? (f.tipoV === 'Moto' ? '🏍️' : '🚗') : f.clase === 'casa' ? '🏠' : f.especie === 'Gato' ? '🐱' : f.especie === 'Perro' ? '🐶' : '🐾';
 const masMeses = (fecha, n) => { const d = deISO(fecha); const dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
 function edad(nac){
   if(!nac) return '';
@@ -1450,16 +1472,27 @@ function marcaCuidado(fid, cid){
   pon('fichas', f); pila.push({desc:`marcar «${c.nombre}»`, fn:() => pon('fichas', antes)}); registra('hecho', `${c.nombre} · ${f.nombre}`); pinta();
   toast(c.proxima ? `Hecho. Próxima: ${corto(c.proxima)}` : 'Hecho');
 }
+let filtroFicha = lsGet('nexo.filtroFicha') || '';
+const abiertas = new Set(lsJSON('nexo.fichasAbiertas') || []);
 function pintaFichas(){
-  $('#fichas').innerHTML = db.fichas.map(f => {
-    const datos = CAMPOS_FICHA[f.clase].filter(([k]) => k !== 'palabras' && k !== 'especie' && f[k]).map(([k, lab]) => `<span>${esc(lab.replace(/ \(.*\)$/, ''))}</span><b>${esc(k === 'nacimiento' ? corto(f[k]) + ' · ' + edad(f[k]) : k === 'km' ? Number(f[k]).toLocaleString('es-ES') + ' km' : f[k])}</b>`).join('');
-    const sub = f.clase === 'mascota' ? [f.especie, f.raza, edad(f.nacimiento)].filter(Boolean).join(' · ') : f.clase === 'coche' ? [f.modelo, f.matricula].filter(Boolean).join(' · ') : f.direccion || '';
+  const cuenta = k => db.fichas.filter(f => f.clase === k).length;
+  if(filtroFicha && !cuenta(filtroFicha)) filtroFicha = '';
+  $('#filtroFichas').innerHTML = db.fichas.length > 1 ? [['', 'Todas', db.fichas.length], ['mascota', '🐾 Mascotas', cuenta('mascota')], ['coche', '🚗 Vehículos', cuenta('coche')], ['casa', '🏠 Casa', cuenta('casa')]].filter(([k, , n]) => !k || n).map(([k, lab, n]) => `<button class="${filtroFicha === k ? 'act' : ''}" data-filtro-ficha="${k}">${lab} · ${n}</button>`).join('') : '';
+  const orden = {mascota:0, coche:1, casa:2};
+  $('#fichas').innerHTML = db.fichas.filter(f => !filtroFicha || f.clase === filtroFicha).sort((a, b) => orden[a.clase] - orden[b.clase] || a.nombre.localeCompare(b.nombre)).map(f => {
+    const datos = CAMPOS_FICHA[f.clase].filter(([k]) => k !== 'palabras' && k !== 'especie' && k !== 'tipoV' && f[k]).map(([k, lab]) => `<span>${esc(lab.replace(/ \(.*\)$/, ''))}</span><b>${esc(k === 'nacimiento' ? corto(f[k]) + ' · ' + edad(f[k]) : k === 'km' ? Number(f[k]).toLocaleString('es-ES') + ' km' : f[k])}</b>`).join('');
+    const sub = f.clase === 'mascota' ? [f.especie, f.raza, edad(f.nacimiento)].filter(Boolean).join(' · ') : f.clase === 'coche' ? [f.tipoV || 'Coche', f.modelo, f.matricula].filter(Boolean).join(' · ') : f.direccion || '';
     const cuidados = [...(f.cuidados || [])].sort((a, b) => (a.proxima || '9').localeCompare(b.proxima || '9'));
     const pesos = (f.pesos || []).slice(-12), gs = gastosFicha(f), tot = gs.reduce((t, g) => t + g.importe, 0);
     let graf = '';
     if(pesos.length > 1){ const mn = Math.min(...pesos.map(p => p.kg)), mx = Math.max(...pesos.map(p => p.kg)), r = mx - mn || 1; graf = `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="#5ee7ff" stroke-width="2" vector-effect="non-scaling-stroke" points="${pesos.map((p, i) => (i / (pesos.length - 1) * 100).toFixed(1) + ',' + (27 - (p.kg - mn) / r * 24).toFixed(1)).join(' ')}"/></svg>`; }
-    return `<div class="ficha" data-ficha="${esc(f.id)}">
-      <div class="fh"><span class="fe">${iconoFicha(f)}</span><div><h3>${esc(f.nombre)}</h3><div class="fs">${esc(sub)}</div></div><button class="mini" data-editar-ficha>Editar</button></div>
+    const prox = cuidados.find(c => c.proxima);
+    const resumen = [prox ? `${esc(prox.nombre)} ${estadoCuidado(prox)}` : '', f.clase === 'mascota' && pesos.length ? `<span class="etq">${esc(String(pesos[pesos.length - 1].kg).replace('.', ','))} kg</span>` : '', gs.length ? `<span class="etq">${esc(eur0(tot))} este año</span>` : ''].filter(Boolean).join(' ') || 'Sin cuidados apuntados';
+    return `<div class="ficha${abiertas.has(f.id) ? ' abierta' : ''}" data-ficha="${esc(f.id)}">
+      <div class="fh" data-plegar><span class="fe">${iconoFicha(f)}</span><div><h3>${esc(f.nombre)}</h3><div class="fs">${esc(sub)}</div></div><span class="flechaF">▶</span></div>
+      <div class="resumenF">${resumen}</div>
+      <div class="detalleF">
+      <div class="botones" style="margin:0 0 6px"><button class="mini" data-editar-ficha>Editar</button></div>
       ${datos ? `<div class="fdatos">${datos}</div>` : ''}
       <div class="sub">Cuidados y vencimientos</div>
       ${cuidados.length ? cuidados.map(c => `<div class="cui"><span class="txt">${esc(c.nombre)}<small>${c.cada ? 'cada ' + (c.cada === 12 ? 'año' : c.cada === 1 ? 'mes' : c.cada + ' meses') : 'una vez'}${c.ultima ? ' · última: ' + esc(corto(c.ultima)) : ''}</small></span>${estadoCuidado(c)}${c.proxima ? `<button class="mini" data-cuidado="${esc(c.id)}">Hecho</button>` : ''}</div>`).join('') : `<div class="vacio">Añade vacunas, revisiones o vencimientos con «Editar».</div>`}
@@ -1467,6 +1500,7 @@ function pintaFichas(){
       <div class="sub">Gastos del último año</div>
       ${gs.length ? `<div style="font-size:13px"><b style="font:600 18px Sora,sans-serif;color:var(--warn)">${esc(eur0(tot))}</b> <span style="color:var(--dim)">· unos ${esc(eur0(tot / 12))} al mes</span></div><ul class="lista">${gs.sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 3).map(g => `<li class="fila" data-gasto="${esc(g.id)}"><span class="txt"><b>${esc(g.concepto)}</b><small>${esc(corto(g.fecha))}</small></span><span class="imp neg">−${esc(eur(g.importe))}</span></li>`).join('')}</ul>` : '<div class="vacio">Sin gastos asociados todavía.</div>'}
       ${f.notas ? `<div class="sub">Notas</div><div style="font-size:13.5px;white-space:pre-wrap">${esc(f.notas)}</div>` : ''}
+      </div>
     </div>`;
   }).join('') || '<div class="vacio">Crea la ficha de tus mascotas, tu coche o tu casa con los botones de arriba, o di «nueva mascota Venon».</div>';
 }
@@ -1965,7 +1999,7 @@ function describe(a){
     case 'cumple': return chip('Cumpleaños', 'evento') + ` ${esc(a.nombre)} · ${esc(a.fecha.split('-').reverse().join('/'))}`;
     case 'idea': return chip('Regalo', 'compra') + ` ${esc(a.nombre)}: ${esc(a.idea)}`;
     case 'peso': return chip('Peso', 'nota') + ` ${esc(a.nombre)} · ${String(a.kg).replace('.', ',')} kg`;
-    case 'ficha_nueva': return chip('Ficha', 'nota') + ` ${esc(a.clase)} · ${esc(a.nombre)}`;
+    case 'ficha_nueva': return chip('Ficha', 'nota') + ` ${esc(a.clase === 'coche' ? (a.tipoV || 'vehículo').toLowerCase() : a.clase)} · ${esc(a.nombre)}`;
     case 'tarea': return chip('Tarea', 'tarea') + ` ${esc(a.titulo)}${a.fecha ? ' · ' + esc(nombreDia(a.fecha)) : ''}${a.hora ? ' ' + esc(a.hora) : ''}`;
     case 'gasto': return chip('Gasto', 'gasto') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)} · ${esc(a.categoria)}${a.fecha !== hoyISO() ? ' · ' + esc(nombreDia(a.fecha)) : ''}`;
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
@@ -2261,9 +2295,10 @@ async function ejecuta(a, voz, permiso){
     case 'ficha_nueva': {
       const ya = db.fichas.find(x => x.clase === a.clase && parecido(a.nombre, x.nombre) >= 1);
       if(ya){ cambiaTab('fichas'); editar('ficha', ya); break; }
-      const f = {id:uid(), clase:a.clase, nombre:a.nombre, ...(a.especie ? {especie:a.especie} : {}), cuidados:[]};
+      const f = {id:uid(), clase:a.clase, nombre:a.nombre, ...(a.especie ? {especie:a.especie} : {}), ...(a.tipoV ? {tipoV:a.tipoV} : a.clase === 'coche' ? {tipoV:'Coche'} : {}), cuidados:[]};
+      abiertas.add(f.id); lsSet('nexo.fichasAbiertas', JSON.stringify([...abiertas]));
       pon('fichas', f); pila.push({desc:`ficha de ${a.nombre}`, fn:() => quita('fichas', f.id)}); pinta(); cambiaTab('fichas');
-      responde(conDeshacer(`Ficha creada: <b>${iconoFicha(f)} ${esc(a.nombre)}</b>. Pulsa «Editar» para añadir sus datos y ${a.clase === 'mascota' ? 'vacunas o desparasitaciones' : a.clase === 'coche' ? 'la ITV, el seguro o las revisiones' : 'el seguro o las revisiones'}.`), voz);
+      responde(conDeshacer(`Ficha creada: <b>${iconoFicha(f)} ${esc(a.nombre)}</b>. Pulsa «Editar» para añadir sus datos y ${a.clase === 'mascota' ? (a.especie === 'Gato' ? 'sus vacunas (trivalente, leucemia, rabia) y desparasitaciones' : 'sus vacunas (rabia, polivalente, leishmania…) y desparasitaciones') : a.clase === 'coche' ? 'la ITV, el seguro o las revisiones' : 'el seguro o las revisiones'}.`), voz);
       break;
     }
     case 'ayuda': responde(AYUDA, false); break;
@@ -2283,7 +2318,7 @@ const AYUDA = `Escribe o dicta con naturalidad. Ejemplos:<ul>
 <li><b>¿va a llover mañana?</b> · <b>resumen de la semana</b> · <b>¿cuánto dinero tengo?</b></li>
 <li><b>borra todas las tareas de Venon</b> · <b>cancela la cita del dentista</b> · <b>vacía la lista de la compra</b>: borrar varias cosas de golpe</li>
 <li><b>el cumpleaños de Laura es el 20 de marzo</b> · <b>idea de regalo para Laura: auriculares</b> · <b>próximos cumpleaños</b></li>
-<li><b>nueva mascota Venon</b> · <b>Venon pesa 4,2 kilos</b> · <b>añade el coche BMW</b>: fichas con cuidados y vencimientos</li>
+<li><b>nueva mascota Venon</b> · <b>Venon pesa 4,2 kilos</b> · <b>añade el coche BMW</b> · <b>nueva moto Yamaha</b>: fichas con cuidados y vencimientos</li>
 <li><b>apunta 12 de cena y recuérdame llamar a mamá mañana a las 6</b>: varias órdenes en una frase</li>
 <li><b>deshacer</b>: quita lo último. En el PC, empieza a escribir en cualquier sitio y ↑ recupera lo anterior.</li></ul>`;
 
@@ -2466,6 +2501,9 @@ document.addEventListener('click', e => {
   if(t.closest('#bGTok')){ renuevaG(); return; }
   const st = t.closest('[data-ir]'); if(st){ cambiaTab(st.dataset.ir); return; }
   const dia = t.closest('[data-dia]'); if(dia){ diaSel = dia.dataset.dia; const d = deISO(diaSel); if(d.getMonth() !== calMes.getMonth()) calMes = new Date(d.getFullYear(), d.getMonth(), 1); pintaAgenda(); return; }
+  const ff = t.closest('[data-filtro-ficha]'); if(ff){ filtroFicha = ff.dataset.filtroFicha; lsSet('nexo.filtroFicha', filtroFicha); pintaFichas(); return; }
+  const pl = t.closest('[data-plegar]');
+  if(pl){ const id = pl.closest('[data-ficha]').dataset.ficha; abiertas.has(id) ? abiertas.delete(id) : abiertas.add(id); lsSet('nexo.fichasAbiertas', JSON.stringify([...abiertas])); pl.closest('.ficha').classList.toggle('abierta'); return; }
   const bc = t.closest('[data-cuidado]');
   if(bc){ const fid = bc.dataset.de || bc.closest('[data-ficha]')?.dataset.ficha; marcaCuidado(fid, bc.dataset.cuidado); return; }
   const nf = t.closest('[data-nueva-ficha]');
@@ -2554,16 +2592,24 @@ function editar(tipo, o){
   if(tipo === 'gasto') html = `<h3>${o.ingreso ? 'Ingreso' : 'Gasto'}</h3>${detalleGasto(o)}${campo('Concepto', inp('concepto', o.concepto))}<div class="dos">${campo('Importe (€)', inp('importe', o.importe, 'number', 'step="0.01" inputmode="decimal"'))}${campo('Fecha', inp('fecha', o.fecha, 'date'))}</div><div class="dos">${campo('Categoría', `<select name="categoria">${[...P.CATEGORIAS, 'Ingreso'].map(c => `<option ${c === o.categoria ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}${campo('Tipo', `<select name="ingreso"><option value="0">Gasto</option><option value="1" ${o.ingreso ? 'selected' : ''}>Ingreso</option></select>`)}</div>${o.ingreso ? '' : campo('¿Contar en la previsión?', `<select name="extra"><option value="auto">Que lo decida Nexo${esExtra(o, new Set(fijosDetectados().map(f => f.key))) ? ' (ahora: extraordinario)' : ' (ahora: normal)'}</option><option value="no" ${o.extra === false ? 'selected' : ''}>Sí, es un gasto normal</option><option value="si" ${o.extra === true ? 'selected' : ''}>No, es extraordinario</option></select>`)}${o.ingreso ? '' : campo('¿Gasto fijo de cada mes?', `<select name="fijo"><option value="auto">Que lo decida Nexo${fijosDetectados().some(f => f.key === claveGasto(o) && !f.forzado) ? ' (ahora: sí)' : ' (ahora: no)'}</option><option value="si" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'si' ? 'selected' : ''}>Sí, es fijo</option><option value="no" ${db.fijos.find(f => f.key === claveGasto(o))?.estado === 'no' ? 'selected' : ''}>No es fijo</option></select>`)}`;
   if(tipo === 'ficha'){
     const filaC = (c, i) => `<div class="dos" style="grid-template-columns:2fr 1.3fr .8fr .8fr auto;align-items:end" data-fila-c><input type="hidden" name="c${i}_id" value="${esc(c.id || uid())}">${campo(i ? '' : 'Cuidado', inp('c' + i + '_n', c.nombre))}${campo(i ? '' : 'Próxima', inp('c' + i + '_f', c.proxima || '', 'date'))}${campo(i ? '' : 'Cada (meses)', inp('c' + i + '_c', c.cada || '', 'number', 'min="0" max="120"'))}${campo(i ? '' : 'Avisar (días)', inp('c' + i + '_a', c.avisar ?? 7, 'number', 'min="0" max="60"'))}<button type="button" class="mini" data-quita-c style="margin-bottom:12px">✕</button></div>`;
-    html = `<h3>${iconoFicha(o)} Ficha · ${{mascota:'mascota', coche:'coche', casa:'casa'}[o.clase]}</h3>${campo('Nombre', inp('nombre', o.nombre, 'text', 'placeholder="' + (o.clase === 'mascota' ? 'Venon' : o.clase === 'coche' ? 'BMW' : 'Casa') + '"'))}
+    html = `<h3>${iconoFicha(o)} Ficha · ${{mascota:'mascota', coche:'vehículo', casa:'casa'}[o.clase]}</h3>${campo('Nombre', inp('nombre', o.nombre, 'text', 'placeholder="' + (o.clase === 'mascota' ? 'Venon' : o.clase === 'coche' ? 'BMW o Yamaha' : 'Casa') + '"'))}
       <div class="dos">${CAMPOS_FICHA[o.clase].map(([k, lab, ti]) => campo(lab, Array.isArray(ti) ? `<select name="${k}">${ti.map(x => `<option ${o[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : inp(k, o[k], ti || 'text'))).join('')}</div>
       <h4>Cuidados y vencimientos</h4><div id="filasC">${(o.cuidados || []).map(filaC).join('')}</div>
-      <div class="botones" style="margin-top:0">${PLANTILLAS[o.clase].map(([n, m]) => `<button type="button" class="mini" data-plantilla="${esc(n)}|${m}">+ ${esc(n)}</button>`).join('')}<button type="button" class="mini" data-plantilla="|">+ Otro</button></div>
+      <div class="botones" style="margin-top:0" id="plantillasC"></div>
+      ${o.clase === 'mascota' ? '<p style="font-size:12px;color:var(--dim);margin:4px 0 0">Las pautas son orientativas: confírmalas con tu veterinario y ajusta «cada (meses)» si te dice otra cosa.</p>' : ''}
       ${o.clase === 'mascota' ? `<h4>Peso</h4><div class="dos">${campo('Añadir peso de hoy (kg)', inp('pesoHoy', '', 'number', 'step="0.01" min="0"'))}<div class="campo"><label>Últimos</label><div style="font-size:13px;color:var(--dim)">${(o.pesos || []).slice(-5).reverse().map(p => esc(corto(p.fecha) + ': ' + String(p.kg).replace('.', ',') + ' kg')).join('<br>') || '—'}</div></div></div>` : ''}
       ${campo('Notas', `<textarea name="notas" rows="3">${esc(o.notas || '')}</textarea>`)}`;
     setTimeout(() => {
       let n = (o.cuidados || []).length;
-      f.querySelectorAll('[data-plantilla]').forEach(b => b.onclick = () => { const [nom, m] = b.dataset.plantilla.split('|'); $('#filasC').insertAdjacentHTML('beforeend', filaC({nombre:nom, cada:+m || '', avisar:7}, n++)); });
-      f.addEventListener('click', e => { const q = e.target.closest('[data-quita-c]'); if(q) q.closest('[data-fila-c]').remove(); });
+      // botones de vacunas o revisiones típicas, según la especie o el tipo de vehículo elegido
+      const sel = f.querySelector(o.clase === 'mascota' ? '[name=especie]' : '[name=tipoV]');
+      const pintaPl = () => {
+        const ya = new Set([...f.querySelectorAll('[name$="_n"]')].map(i => i.value.trim()));
+        $('#plantillasC').innerHTML = plantillasDe(o.clase, sel?.value).filter(([nom]) => !ya.has(nom)).map(([nom, m]) => `<button type="button" class="mini" data-plantilla="${esc(nom)}|${m}">+ ${esc(nom)}</button>`).join('') + '<button type="button" class="mini" data-plantilla="|">+ Otro</button>';
+        $('#plantillasC').querySelectorAll('[data-plantilla]').forEach(b => b.onclick = () => { const [nom, m] = b.dataset.plantilla.split('|'); $('#filasC').insertAdjacentHTML('beforeend', filaC({nombre:nom, cada:+m || '', avisar:nom.startsWith('ITV') ? 15 : 7}, n++)); pintaPl(); });
+      };
+      sel?.addEventListener('change', pintaPl); pintaPl();
+      f.onclick = e => { const q = e.target.closest('[data-quita-c]'); if(q){ q.closest('[data-fila-c]').remove(); $('#plantillasC') && f.querySelector('[name=especie],[name=tipoV]')?.dispatchEvent(new Event('change')); } };
     });
   }
   if(tipo === 'cumple') html = `<h3>🎂 Cumpleaños</h3>${campo('Quién', inp('nombre', o.nombre))}<div class="dos">${campo('Día', inp('fecha', o.fecha ? '2000-' + o.fecha : '', 'date'))}${campo('Año de nacimiento (opcional)', inp('anio', o.anio || '', 'number', 'min="1900" max="2100"'))}</div>${campo('Ideas de regalo (una por línea)', `<textarea name="ideas" rows="4">${esc((o.ideas || []).join('\n'))}</textarea>`)}`;
@@ -2591,11 +2637,12 @@ function editar(tipo, o){
         if(acc === 'borrar' && !o.nueva){ quita('fichas', o.id); pila.push({desc:`borrar la ficha «${o.nombre}»`, fn:() => pon('fichas', o)}); }
         if(acc === 'guardar'){
           const nueva = {...o}; delete nueva.nueva;
-          nueva.nombre = fd.nombre.trim() || o.nombre || {mascota:'Mascota', coche:'Coche', casa:'Casa'}[o.clase];
+          nueva.nombre = fd.nombre.trim() || o.nombre || {mascota:'Mascota', coche:fd.tipoV || 'Vehículo', casa:'Casa'}[o.clase];
           for(const [k] of CAMPOS_FICHA[o.clase]) nueva[k] = String(fd[k] ?? '').trim();
           nueva.notas = String(fd.notas || '').trim();
           nueva.cuidados = Object.keys(fd).filter(k => /^c\d+_n$/.test(k)).map(k => k.slice(0, -2)).filter(p => String(fd[p + '_n']).trim()).map(p => ({id:fd[p + '_id'] || uid(), nombre:String(fd[p + '_n']).trim(), proxima:fd[p + '_f'] || null, cada:+fd[p + '_c'] || null, avisar:fd[p + '_a'] === '' ? 7 : +fd[p + '_a'], ultima:(o.cuidados || []).find(c => c.id === fd[p + '_id'])?.ultima || null}));
           if(+fd.pesoHoy > 0) nueva.pesos = [...(o.pesos || []).filter(p => p.fecha !== hoyISO()), {fecha:hoyISO(), kg:+fd.pesoHoy}];
+          if(o.nueva){ abiertas.add(nueva.id); lsSet('nexo.fichasAbiertas', JSON.stringify([...abiertas])); }
           pon('fichas', nueva); toast('Ficha guardada');
         }
       }

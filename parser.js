@@ -347,11 +347,11 @@
       return { tipo: 'peso', nombre: capital(original.slice(i1, i1 + mc[1].length).replace(/^(?:mi|el|la)\s+/i, '').trim()), kg: parseFloat(mc[2].replace(',', '.')) };
     }
     // «nueva mascota Luna», «añade el coche BMW Serie 1», «ficha de la casa»
-    if ((mc = /^(?:(?:crea(?:me)?|anade|nueva?|apunta|pon(?:me)?)\s+(?:una?\s+|el\s+|la\s+|mi\s+)?(?:ficha\s+(?:de\s+)?(?:la\s+|el\s+|mi\s+)?)?|ficha\s+(?:de\s+)?(?:la\s+|el\s+|mi\s+)?)(mascota|perro|perra|gato|gata|coche|moto|casa|piso|vivienda)\b\s*(?:que se llama\s+|llamad[oa]\s+|:\s*)?(.*)$/.exec(b)) && !/\b(a las|manana|hoy|€|euros)\b/.test(b)) {
-      const clase = /coche|moto/.test(mc[1]) ? 'coche' : /casa|piso|vivienda/.test(mc[1]) ? 'casa' : 'mascota';
+    if ((mc = /^(?:(?:crea(?:me)?|anade|nuev[oa]|apunta|pon(?:me)?)\s+(?:una?\s+|el\s+|la\s+|mi\s+)?(?:ficha\s+(?:de\s+)?(?:la\s+|el\s+|mi\s+)?)?|ficha\s+(?:de\s+)?(?:la\s+|el\s+|mi\s+)?)(mascota|perro|perra|gato|gata|coche|moto|vehiculo|casa|piso|vivienda)\b\s*(?:que se llama\s+|llamad[oa]\s+|:\s*)?(.*)$/.exec(b)) && !/\b(a las|manana|hoy|€|euros)\b/.test(b)) {
+      const clase = /coche|moto|vehiculo/.test(mc[1]) ? 'coche' : /casa|piso|vivienda/.test(mc[1]) ? 'casa' : 'mascota';
       const i1 = mc[2] ? b.lastIndexOf(mc[2]) : -1;
       const nombre = i1 >= 0 ? capital(original.slice(i1, i1 + mc[2].length).trim()) : (clase === 'casa' ? 'Casa' : clase === 'coche' ? 'Coche' : 'Mascota');
-      return { tipo: 'ficha_nueva', clase, nombre, ...(/perr[oa]/.test(mc[1]) ? { especie: 'Perro' } : /gat[oa]/.test(mc[1]) ? { especie: 'Gato' } : {}) };
+      return { tipo: 'ficha_nueva', clase, nombre, ...(/perr[oa]/.test(mc[1]) ? { especie: 'Perro' } : /gat[oa]/.test(mc[1]) ? { especie: 'Gato' } : {}), ...(mc[1] === 'moto' ? { tipoV: 'Moto' } : mc[1] === 'coche' ? { tipoV: 'Coche' } : {}) };
     }
 
     // borrar en bloque: «quita todas las tareas de Venon», «cancela la cita del dentista», «vacía la compra»
