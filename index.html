@@ -340,6 +340,7 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
 
   <section class="panel" id="pGastos">
     <div class="ph"><h2>Gastos</h2><div class="mas mesG"><button class="flecha" id="gAnt" aria-label="Mes anterior">‹</button><span class="etq" id="gMes"></span><button class="flecha" id="gSig" aria-label="Mes siguiente">›</button></div></div>
+    <div id="cuentas"></div>
     <div class="cifras">
       <div class="cifra g1"><span>Gastado</span><b id="gTot">0 €</b></div>
       <div class="cifra g2"><span>Ingresos</span><b id="gIng">0 €</b></div>
@@ -424,6 +425,13 @@ details summary{cursor:pointer;color:var(--cyan);font-size:14px}
     </ol>
     <p>Avisos recibidos en este aparato:</p>
     <div class="recibidos" id="recibidos"><div>Todavía ninguno.</div></div>
+  </details>
+  <details><summary>Ver tus cuentas del banco (solo lectura, Enable Banking)</summary>
+    <p>Saldos y movimientos reales de tus cuentas, 4 veces al día. Gratis para uso personal. Si lo activas, MacroDroid ya no hace falta (y si tienes los dos, no se duplican).</p>
+    <p>Datos para los secretos del repositorio <b>nexo</b> en GitHub (Settings → Secrets and variables → Actions):</p>
+    <div class="copiar"><code>GIST_ID</code><code id="ebGist">Conecta primero la sincronización</code><button class="mini" data-copia="ebGist">Copiar</button></div>
+    <div class="copiar"><code>GIST_TOKEN</code><code id="ebTok">—</code><button class="mini" data-copia="ebTok">Copiar</button></div>
+    <p id="ebEstado"></p>
   </details>
 
   <h4>Voz</h4>
@@ -539,6 +547,15 @@ async function syncNow(manual){
     const f = g.files?.[GIST_FILE];
     let remoto = null;
     if(f){ let txt = f.content; if(f.truncated) txt = await (await fetch(f.raw_url)).text(); try{ remoto = JSON.parse(txt); }catch{} }
+    const fb = g.files?.['banco.json'];
+    if(fb){
+      try{
+        banco = JSON.parse(fb.truncated ? await (await fetch(fb.raw_url)).text() : fb.content); lsSet('nexo.banco', JSON.stringify(banco));
+        if(remoto) db = merge(db, remoto);   // primero lo de los otros aparatos, para no reimportar lo que ya borraste allí
+        const n = importaBanco(); if(n) toast(n === 1 ? '1 movimiento nuevo del banco' : `${n} movimientos nuevos del banco`);
+        pinta();
+      }catch{}
+    }
     const antes = JSON.stringify(db);
     const unido = remoto ? merge(db, remoto) : normaliza(db);
     const txt = JSON.stringify(unido);
@@ -548,6 +565,40 @@ async function syncNow(manual){
     if(manual) toast('Sincronizado');
   }catch(e){ syncErr = e.message; if(manual) toast(e.message); }
   finally{ syncing = false; pintaEstado(); if(syncOtra){ syncOtra = false; syncNow(); } }
+}
+
+/* cuentas del banco (solo lectura): GitHub Actions deja banco.json en el gist 4 veces al día */
+let banco = lsJSON('nexo.banco');
+function importaBanco(){
+  if(!banco?.movs) return 0;
+  let n = 0;
+  for(const m of banco.movs){
+    if(db.gastos.some(g => g.id === m.id || g.eb === m.id) || db.borrados[m.id]) continue;
+    const ingreso = m.imp > 0, importe = Math.abs(m.imp);
+    // si MacroDroid ya lo apuntó, se queda ese y no se duplica
+    const gemelo = db.gastos.find(g => g.auto === true && !g.eb && !!g.ingreso === ingreso && Math.abs(g.importe - importe) < 0.005 && Math.abs(deISO(g.fecha) - deISO(m.f)) <= 3 * 864e5);
+    if(gemelo){ gemelo.eb = m.id; gemelo.t = Date.now(); continue; }
+    const concepto = P.limpiaBanco(m.txt);
+    db.gastos.push({id:m.id, importe, concepto, categoria:ingreso ? 'Ingreso' : P.categoria(P.sinTildes(concepto.toLowerCase() + ' ' + m.txt.toLowerCase())), ingreso, fecha:m.f, auto:'banco', t:Date.now()});
+    n++;
+  }
+  if(n) guarda(true);
+  return n;
+}
+function pintaCuentas(){
+  const el = $('#cuentas');
+  if(!banco?.cuentas?.length){ el.innerHTML = ''; return; }
+  const total = banco.cuentas.reduce((s, c) => s + (c.moneda === 'EUR' && c.saldo != null ? c.saldo : 0), 0);
+  const avisos = [];
+  for(const c of banco.cuentas){
+    const dias = c.valido_hasta ? Math.floor((new Date(c.valido_hasta) - Date.now()) / 864e5) : null;
+    if(c.error === 'caducada' || (dias != null && dias < 0)) avisos.push(`El permiso de ${c.banco || 'tu banco'} ha caducado: renuévalo con <code>node banco/conectar.mjs</code> en el PC.`);
+    else if(dias != null && dias < 14) avisos.push(`El permiso de ${c.banco || 'tu banco'} caduca en ${dias} días: renuévalo con <code>node banco/conectar.mjs</code>.`);
+  }
+  el.innerHTML = `<div class="sub">Cuentas <span class="etq" style="margin-left:auto" title="Se actualiza 4 veces al día">${esc(haceCuanto(new Date(banco.at).getTime()))}</span></div>
+    ${[...new Set(avisos)].map(a => `<div class="aviso">${a}</div>`).join('')}
+    <ul class="lista">${banco.cuentas.map(c => `<li class="fila"><span class="txt"><b>${esc(c.nombre)}${c.iban4 ? ' ····' + esc(c.iban4) : ''}</b><small>${esc(c.banco || '')}${c.error === 'limite' ? ' · el banco limitó la consulta, se reintenta luego' : ''}</small></span><span class="imp ${c.saldo < 0 ? 'neg' : ''}" style="font:700 16px Orbitron,sans-serif">${c.saldo == null ? '—' : esc(c.moneda === 'EUR' ? eur(c.saldo) : c.saldo + ' ' + c.moneda)}</span></li>`).join('')}
+    ${banco.cuentas.length > 1 ? `<li class="fila"><span class="txt"><b>Total</b></span><span class="imp" style="font:700 16px Orbitron,sans-serif;color:var(--cyan)">${esc(eur(total))}</span></li>` : ''}</ul>`;
 }
 
 /* avisos del banco: MacroDroid los deja como comentarios del gist */
@@ -808,6 +859,7 @@ function pintaTareas(){
   $('#bLimpiaCompra').hidden = !cs.some(c => c.hecha);
 }
 function pintaGastos(){
+  pintaCuentas();
   const [y, m] = gMes.split('-').map(Number);
   $('#gMes').textContent = fMes.format(new Date(y, m - 1, 1));
   const movs = movsMes(gMes).sort((a, b) => (b.fecha + (b.cuando || b.t)).localeCompare(a.fecha + (a.cuando || a.t)));
@@ -856,7 +908,7 @@ function describe(a){
     case 'ingreso': return chip('Ingreso', 'ingreso') + ` ${esc(eur(a.importe))} · ${esc(a.concepto)}`;
     case 'compra': return chip('Compra', 'compra') + ' ' + a.items.map(esc).join(', ');
     case 'nota': return chip('Nota', 'nota') + ' ' + esc(a.texto.slice(0, 80));
-    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
+    case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
     case 'deshacer': return chip('Deshacer', 'deshacer') + (pila.length ? ' ' + esc(pila[pila.length - 1].desc) : ' nada que deshacer');
     case 'ayuda': return chip('Ayuda', 'ayuda');
   }
@@ -991,6 +1043,11 @@ function consulta(a, voz){
     const cs = db.compra.filter(c => !c.hecha).map(c => c.texto);
     responde(cs.length ? `En la lista de la compra: ${esc(lista(cs))}.` : 'La lista de la compra está vacía.', voz);
     ir('tareas');
+  }else if(a.que === 'saldo'){
+    if(!banco?.cuentas?.length){ responde('Todavía no tengo tus cuentas del banco. Se conectan en Ajustes → «Ver tus cuentas del banco».', voz); return; }
+    const cs = banco.cuentas.filter(c => c.saldo != null), total = cs.reduce((s, c) => s + c.saldo, 0);
+    responde(`Tienes <b>${esc(eur(total))}</b>${cs.length > 1 ? ': ' + esc(lista(cs.map(c => `${c.nombre} ${eur(c.saldo)}`))) : ''} (${esc(haceCuanto(new Date(banco.at).getTime()))}).`, voz, `Tienes ${Math.round(total)} euros.`);
+    ir('gastos');
   }else if(a.que === 'notas'){ responde(`Tienes ${db.notas.length} nota${db.notas.length === 1 ? '' : 's'}.`, voz); ir('notas'); }
   else if(a.que === 'buscar'){
     const q = P.sinTildes(a.q.toLowerCase()).replace(/^(el|la|los|las|mi|mis) /, '');
@@ -1157,6 +1214,8 @@ function abreAjustes(){
     $('#mdUrl').textContent = `https://api.github.com/gists/${sync.gist}/comments`;
     $('#mdAuth').textContent = 'Bearer ' + sync.token;
   }
+  if(sync?.gist){ $('#ebGist').textContent = sync.gist; $('#ebTok').textContent = sync.token; }
+  $('#ebEstado').innerHTML = banco?.at ? `<span class="ok">●</span> Funcionando: ${banco.cuentas.length} cuenta${banco.cuentas.length === 1 ? '' : 's'}, última lectura ${esc(haceCuanto(new Date(banco.at).getTime()))}.` : 'Aún sin datos del banco.';
   const rs = lsJSON('nexo.avisos') || [];
   $('#recibidos').innerHTML = rs.length ? rs.map(r => `<div><span class="${r.ok ? 'ok' : 'mal'}">${r.ok ? '✓' : '✗'}</span> ${esc(r.txt)}</div>`).join('') : '<div>Todavía ninguno.</div>';
   $('#dAjustes').showModal();
@@ -1234,6 +1293,10 @@ setInterval(() => { if(!document.hidden && sync?.gist) syncNow(); }, 180000);
   if(t){ $('#orden').value = t; $('#orden').dispatchEvent(new Event('input')); $('#orden').focus(); }
   if(q.get('voz')) setTimeout(escucha, 300);
   if(q.get('foco')) $('#orden').focus();
+  // vuelta de la autorización del banco: el código se pega en «node banco/conectar.mjs»
+  if(q.get('code') && q.get('state')) responde(`Código del banco: <code style="user-select:all;word-break:break-all">${esc(q.get('code'))}</code> <button id="bCopCod">Copiar</button><br>Pégalo en la ventana de <code>node banco/conectar.mjs</code>.`, false);
+  if(q.get('error') && q.get('state')) responde(`El banco no dio permiso: ${esc(q.get('error_description') || q.get('error'))}`, false);
+  $('#bCopCod')?.addEventListener('click', () => navigator.clipboard?.writeText(q.get('code')).then(() => toast('Copiado')));
   if(q.toString()) history.replaceState(null, '', location.pathname);
 })();
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

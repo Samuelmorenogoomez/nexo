@@ -1,0 +1,3 @@
+# claves y sesiones del banco: nunca al repositorio
+banco/*.pem
+banco/sesiones.txt

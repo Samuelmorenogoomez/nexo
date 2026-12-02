@@ -221,6 +221,7 @@
     }
     if (/^(que|cual|cuales|cuanto|cuanta|cuantos|cuantas|cuando|dime|resumen|muestrame|ensename|tengo algo|como voy|como va|agenda|lista)\b/.test(b) || /\?$/.test(b)) {
       const p = periodo(b, ahora);
+      if (/\b(saldo|saldos)\b|\bcuanto (dinero|pasta) (tengo|me queda|hay)\b|\bcuanto tengo en (el|la|mi|mis) (banco|cuenta|cuentas)\b/.test(b)) return { tipo: 'consulta', que: 'saldo' };
       if (/\b(gast|gasto|gastado|dinero|pasta|llevo gastado|ingres)/.test(b)) {
         const cat = categoria(b);
         return { tipo: 'consulta', que: 'gastos', ...(p || periodo('mes', ahora)), categoria: cat !== 'Otros' ? cat : null };
@@ -346,7 +347,21 @@
     return { tipo, importe, concepto, categoria: tipo === 'gasto' ? categoria(sinTildes(concepto.toLowerCase())) : null };
   }
 
-  const api = { interpreta, interpretaAviso, periodo, categoria, iso, sinTildes, CATEGORIAS: Object.keys(CATEGORIAS).concat('Otros') };
+  // Concepto legible a partir del texto de un movimiento bancario («COMPRA TARJ. 5540XXXX1234 MERCADONA 28/11» → «Mercadona»)
+  function limpiaBanco(texto) {
+    const partes = String(texto || '').split(/\s*·\s*/).map(p => p
+      .replace(/\b\d{4}[X*•·]{4,}\d{0,4}\b|[X*•]{4,}\d{2,4}/gi, ' ')
+      .replace(/^\s*(compra|pago|cargo|abono|recibo|adeudo|transferencia|transf\.?|traspaso|bizum|reintegro|disposicion|devolucion)(\s+(con|en|de|a favor de|recibida de|emitida a|enviado a|recibido de|cajero|tarj(eta)?\.?|tarj\.?|movil|contactless|internacional|comercio|de tarjeta|sepa|inmediata|domiciliado|ordinaria|nomina))*\b[\s.:-]*/i, '')
+      .replace(/\b\d{2}[\/.-]\d{2}([\/.-]\d{2,4})?\b|\b\d{6,}\b|\bES\d{2}[\d ]{10,}\b/gi, ' ')
+      .replace(/\s+/g, ' ').replace(/^[\s.,:;-]+|[\s.,:;-]+$/g, '')
+      .replace(/\s(s\.?a\.?|s\.?l\.?u?\.?|b\.?v\.?|ltd\.?|inc\.?)$/i, '').replace(/\s\d{3,4}$/, '').trim()).filter(p => p.length > 1);
+    let s = partes[0] || '';
+    if (!s) return 'Movimiento';
+    if (s === s.toUpperCase()) s = s.toLowerCase().replace(/(^|[\s(])\S/g, x => x.toUpperCase());
+    return s.slice(0, 60);
+  }
+
+  const api = { interpreta, interpretaAviso, limpiaBanco, periodo, categoria, iso, sinTildes, CATEGORIAS: Object.keys(CATEGORIAS).concat('Otros') };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NexoParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);
