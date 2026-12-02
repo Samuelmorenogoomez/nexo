@@ -573,8 +573,16 @@ function importaBanco(){
   if(!banco?.movs) return 0;
   let n = 0;
   for(const m of banco.movs){
-    if(m.propio || db.gastos.some(g => g.id === m.id || g.eb === m.id) || db.borrados[m.id]) continue;
+    if(db.gastos.some(g => g.id === m.id || g.eb === m.id) || db.borrados[m.id]) continue;
     const ingreso = m.imp > 0, importe = Math.abs(m.imp);
+    if(m.propio){
+      // traspaso a tu nombre: si entra en otra cuenta conectada (BBVA ↔ Revolut) no es gasto;
+      // si sale y no entra en ninguna, va a ING: es la hipoteca
+      const cuadra = banco.movs.some(o => o.propio && o.c !== m.c && Math.abs(o.imp + m.imp) < 0.005 && Math.abs(deISO(o.f) - deISO(m.f)) <= 4 * 864e5);
+      if(ingreso || cuadra) continue;
+      db.gastos.push({id:m.id, importe, concepto:'Hipoteca (ING)', categoria:'Casa', ingreso:false, fecha:m.f, auto:'banco', t:Date.now()});
+      n++; continue;
+    }
     // si MacroDroid ya lo apuntó, se queda ese y no se duplica
     const gemelo = db.gastos.find(g => g.auto === true && !g.eb && !!g.ingreso === ingreso && Math.abs(g.importe - importe) < 0.005 && Math.abs(deISO(g.fecha) - deISO(m.f)) <= 3 * 864e5);
     if(gemelo){ gemelo.eb = m.id; gemelo.t = Date.now(); continue; }
