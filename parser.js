@@ -11,13 +11,13 @@
   const num = s => (s == null ? null : /^\d+$/.test(s) ? +s : NUM[s] ?? null);
 
   const CATEGORIAS = {
-    Comida: ['super', 'supermercado', 'mercadona', 'carrefour', 'lidl', 'aldi', 'dia', 'alcampo', 'eroski', 'comida', 'cena', 'almuerzo', 'desayuno', 'restaurante', 'bar', 'cafe', 'cafes', 'cafeteria', 'mcdonalds', 'burger king', 'telepizza', 'starbucks', 'consum', 'hipercor', 'menu', 'pizza', 'burger', 'hamburguesa', 'kebab', 'glovo', 'just eat', 'uber eats', 'panaderia', 'pan', 'fruta', 'carniceria', 'tapas', 'cerveza', 'cervezas', 'compra'],
-    Transporte: ['gasolina', 'gasoil', 'repsol', 'cepsa', 'galp', 'bp', 'shell', 'petronor', 'plenoil', 'ballenoil', 'gasolinera', 'diesel', 'combustible', 'repostar', 'taxi', 'uber', 'cabify', 'metro', 'bus', 'autobus', 'tren', 'renfe', 'parking', 'aparcamiento', 'peaje', 'itv', 'taller', 'coche', 'moto', 'vuelo', 'avion', 'billete'],
-    Casa: ['luz', 'agua', 'gas', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'movistar', 'vodafone', 'orange', 'digi', 'jazztel', 'pepephone', 'lowi', 'alquiler', 'hipoteca', 'internet', 'fibra', 'movil', 'telefono', 'comunidad', 'ikea', 'leroy', 'limpieza', 'muebles', 'seguro de hogar'],
-    Ocio: ['cine', 'juego', 'juegos', 'steam', 'playstation', 'xbox', 'nintendo', 'netflix', 'spotify', 'hbo', 'disney', 'prime', 'concierto', 'copas', 'copa', 'fiesta', 'discoteca', 'entradas', 'entrada', 'libro', 'libros', 'manga', 'viaje', 'hotel', 'escape room'],
-    Salud: ['farmacia', 'medico', 'medicinas', 'dentista', 'gimnasio', 'gym', 'fisio', 'optica', 'gafas', 'peluqueria', 'barberia'],
+    Comida: ['supermercados', 'supermercado', 'alimentacion', 'restaurantes', 'hosteleria', 'cafeterias', 'ahorramas', 'bm supermercados', 'gadis', 'mas y mas', 'super', 'supermercado', 'mercadona', 'carrefour', 'lidl', 'aldi', 'dia', 'alcampo', 'eroski', 'comida', 'cena', 'almuerzo', 'desayuno', 'restaurante', 'bar', 'cafe', 'cafes', 'cafeteria', 'mcdonalds', 'burger king', 'telepizza', 'starbucks', 'consum', 'hipercor', 'menu', 'pizza', 'burger', 'hamburguesa', 'kebab', 'glovo', 'just eat', 'uber eats', 'panaderia', 'pan', 'fruta', 'carniceria', 'tapas', 'cerveza', 'cervezas', 'compra'],
+    Transporte: ['gasolineras', 'estaciones de servicio', 'carburantes', 'peajes', 'aparcamientos', 'transportes', 'bmw bank', 'leasing', 'renting', 'gasolina', 'gasoil', 'repsol', 'cepsa', 'galp', 'bp', 'shell', 'petronor', 'plenoil', 'ballenoil', 'gasolinera', 'diesel', 'combustible', 'repostar', 'taxi', 'uber', 'cabify', 'metro', 'bus', 'autobus', 'tren', 'renfe', 'parking', 'aparcamiento', 'peaje', 'itv', 'taller', 'coche', 'moto', 'vuelo', 'avion', 'billete'],
+    Casa: ['suministros', 'telecomunicaciones', 'luz', 'agua', 'gas', 'iberdrola', 'endesa', 'naturgy', 'holaluz', 'movistar', 'vodafone', 'orange', 'digi', 'jazztel', 'pepephone', 'lowi', 'alquiler', 'hipoteca', 'internet', 'fibra', 'movil', 'telefono', 'comunidad', 'ikea', 'leroy', 'limpieza', 'muebles', 'seguro de hogar'],
+    Ocio: ['espectaculos', 'ocio', 'videojuegos', 'k4g', 'g2a', 'instant gaming', 'eneba', 'twitch', 'youtube', 'cine', 'juego', 'juegos', 'steam', 'playstation', 'xbox', 'nintendo', 'netflix', 'spotify', 'hbo', 'disney', 'prime', 'concierto', 'copas', 'copa', 'fiesta', 'discoteca', 'entradas', 'entrada', 'libro', 'libros', 'manga', 'viaje', 'hotel', 'escape room'],
+    Salud: ['farmacias', 'parafarmacia', 'clinica', 'hospital', 'farmacia', 'medico', 'medicinas', 'dentista', 'gimnasio', 'gym', 'fisio', 'optica', 'gafas', 'peluqueria', 'barberia'],
     Ropa: ['ropa', 'zapatillas', 'zapatos', 'camiseta', 'pantalon', 'pantalones', 'chaqueta', 'abrigo', 'zara', 'primark', 'pull', 'bershka', 'decathlon'],
-    Compras: ['amazon', 'aliexpress', 'shein', 'temu', 'mediamarkt', 'regalo', 'regalos', 'electronica', 'cascos', 'cargador'],
+    Compras: ['compras a distancia', 'grandes almacenes', 'el corte ingles', 'paypal', 'amazon', 'aliexpress', 'shein', 'temu', 'mediamarkt', 'regalo', 'regalos', 'electronica', 'cascos', 'cargador'],
   };
   const PALABRAS_EVENTO = /\b(cita|reunion|quedada|quedo|quedamos|cumple|cumpleanos|evento|viaje|vuelo|partido|examen|dentista|medico|medica|entrevista|boda|concierto|cena con|comida con|clase|curso|vacaciones)\b/;
 
@@ -355,7 +355,11 @@
       .replace(/\b\d{2}[\/.-]\d{2}([\/.-]\d{2,4})?\b|\b\d{6,}\b|\bES\d{2}[\d ]{10,}\b/gi, ' ')
       .replace(/\s+/g, ' ').replace(/^[\s.,:;-]+|[\s.,:;-]+$/g, '')
       .replace(/\s(s\.?a\.?|s\.?l\.?u?\.?|b\.?v\.?|ltd\.?|inc\.?)$/i, '').replace(/\s\d{3,4}$/, '').trim()).filter(p => p.length > 1);
-    let s = partes[0] || '';
+    if (/\b(abono de )?nomina\b/i.test(sinTildes(String(texto)))) return 'Nómina';
+    let s = (partes[0] || '')
+      .replace(/^www\./i, '').replace(/\*[a-z0-9]{5,}$/i, '').replace(/\*/g, ' ').replace(/\.(com|es|eu|net)\b/gi, '')
+      .replace(/,.*$/, '').replace(/\s+sucursal en\b.*$/i, '').replace(/\s(gmbh|s\.?a\.?|s\.?l\.?u?\.?|b\.?v\.?|ltd\.?|inc\.?|e\.?f\.?c\.?)$/i, '')
+      .replace(/\s+/g, ' ').trim();
     if (!s) return 'Movimiento';
     if (s === s.toUpperCase()) s = s.toLowerCase().replace(/(^|[\s(])\S/g, x => x.toUpperCase());
     return s.slice(0, 60);

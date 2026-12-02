@@ -1,3 +1,4 @@
 # claves y sesiones del banco: nunca al repositorio
 banco/*.pem
 banco/sesiones.txt
+banco/pendiente.json

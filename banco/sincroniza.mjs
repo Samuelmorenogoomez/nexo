@@ -12,6 +12,7 @@ const DIAS_GUARDA = 100;
 const hoy = new Date();
 const isoDia = d => d.toISOString().slice(0, 10);
 const haceDias = n => isoDia(new Date(hoy.getTime() - n * 864e5));
+const normal = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 const corta = s => createHash('sha256').update(String(s)).digest('base64url').slice(0, 12);
 
 async function gh(ruta, opciones = {}) {
@@ -46,7 +47,9 @@ for (const sid of EB_SESIONES.split(/[\s,]+/).filter(Boolean)) {
 
     try {
       const d = typeof acc === 'object' && (acc.name || acc.account_id) ? acc : await eb(`/accounts/${uid}/details`).catch(() => ({}));
-      c.nombre = d.name || d.product || d.details || c.nombre;
+      const titular = d.name ? normal(d.name) : '';
+      c.nombre = d.product || d.details || d.name || c.nombre;
+      if (c.nombre === c.nombre.toUpperCase()) c.nombre = c.nombre.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase());
       if (d.account_id?.iban) c.iban4 = d.account_id.iban.slice(-4);
       if (d.currency) c.moneda = d.currency;
 
@@ -70,7 +73,8 @@ for (const sid of EB_SESIONES.split(/[\s,]+/).filter(Boolean)) {
           const txt = [otro, ...(t.remittance_information || [])].filter(Boolean).join(' · ').slice(0, 140);
           const mid = 'eb' + corta(uid + '|' + (t.entry_reference || t.transaction_id || `${fecha}|${imp}|${credito}|${txt}`));
           if (!movs.has(mid)) nMovs++;
-          movs.set(mid, { id: mid, c: id, f: fecha, imp: credito ? Math.abs(imp) : -Math.abs(imp), txt });
+          const propio = !!(titular && otro && normal(otro) === titular);   // traspaso entre tus cuentas: no es gasto ni ingreso
+          movs.set(mid, { id: mid, c: id, f: fecha, imp: credito ? Math.abs(imp) : -Math.abs(imp), txt, ...(propio ? { propio: true } : {}) });
         }
         ck = r.continuation_key; vueltas++;
       } while (ck && vueltas < 20);
