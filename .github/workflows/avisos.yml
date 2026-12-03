@@ -1,14 +1,13 @@
 name: Avisos al móvil
 
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'   # cada 15 minutos, fuera de las horas en punto (a esas GitHub va saturado y se salta tareas)
+  # lo lanza cada 15 minutos un reloj externo (cron-job.org): los horarios de GitHub casi nunca se cumplen
   workflow_dispatch:
     inputs:
       prueba:
         description: 'Mandar también un aviso de prueba'
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: avisos
