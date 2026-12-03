@@ -936,6 +936,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
     <div class="campo"><label>Presupuesto mensual (€)</label><input id="presuIn" type="number" inputmode="decimal" min="0" step="10" placeholder="Sin límite"></div>
     <div class="campo"><label>Tu nombre (para saludarte)</label><input id="nombreIn" placeholder="Opcional"></div>
   </div>
+  <div class="campo"><label>Código para «Actualizar banco» (github_pat_…, solo con permiso de Actions en nexo)</label><div style="display:flex;gap:8px"><input id="bancoTokIn" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1"><button class="btn" id="bBancoTok" type="button">Guardar</button></div></div>
+  <p style="font-size:12.5px;color:var(--dim);margin:2px 0 10px">Se guarda en tu nota privada de GitHub, así sirve en el móvil y en el PC. El banco solo deja leer <b>4 veces al día</b>.</p>
   <details id="detBanco"><summary>Apuntar solos los gastos del banco (Android)</summary>
     <p>Una web no puede leer las notificaciones de otras apps. La app gratuita <b>MacroDroid</b> sí: cuando tu banco te avise de un pago, manda el texto a tu nota de GitHub y Nexo lo apunta solo.</p>
     <ol>
@@ -990,8 +992,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 <div id="toast"></div>
 <div class="alarma" id="alarma"><div class="caja"><div>⏰</div><h2 id="alarmaTxt">¡Tiempo!</h2><button class="btn pri" id="bAlarmaOk">Parar</button></div></div>
 
-<script src="parser.js?v=26"></script>
-<script src="finanzas.js?v=26"></script>
+<script src="parser.js?v=27"></script>
+<script src="finanzas.js?v=27"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1193,6 +1195,48 @@ function importaBanco(){
   if(n || cambios) guarda(true);
   return n;
 }
+// lectura del banco cuando tú quieras: le pide a GitHub que ejecute banco.yml y espera a que acabe
+let leyendoBanco = false;
+const REPO = (() => { const u = location.hostname.match(/^([^.]+)\.github\.io$/), r = location.pathname.split('/').filter(Boolean)[0]; return (u && r ? u[1] + '/' + r : 'Samuelmorenogoomez/nexo'); })();
+async function ghAcc(ruta, opt = {}){
+  const r = await fetch('https://api.github.com/repos/' + REPO + '/actions' + ruta, {...opt, headers:{Accept:'application/vnd.github+json', Authorization:'Bearer ' + db.ajustes.bancoToken, ...(opt.body ? {'Content-Type':'application/json'} : {})}});
+  if(r.status === 401) throw new Error('el código no vale o ha caducado: pon uno nuevo en Ajustes → Dinero');
+  if(r.status === 403 || r.status === 404) throw new Error('al código le falta el permiso «Actions: lectura y escritura» en nexo');
+  if(!r.ok) throw new Error('GitHub respondió ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+async function lecturasHoy(){
+  const ini = new Date(); ini.setHours(0, 0, 0, 0);
+  const j = await ghAcc('/workflows/banco.yml/runs?per_page=20&created=>=' + ini.toISOString().slice(0, 19) + 'Z');
+  return (j.workflow_runs || []).filter(r => new Date(r.created_at) >= ini);
+}
+async function leeBanco(voz){
+  if(leyendoBanco) return;
+  if(!db.ajustes.bancoToken){ responde('Para actualizar el banco necesito el código de GitHub con permiso de Actions. Ponlo en Ajustes → Dinero.', voz); abreAjustes('Dinero'); return; }
+  leyendoBanco = true; pintaCuentas();
+  try{
+    const hoy = await lecturasHoy();
+    if(hoy.length >= 4){ responde(`Hoy ya se ha leído el banco ${hoy.length} veces y solo permite 4 al día. Mañana podrás otra vez.`, voz); return; }
+    const desde = Date.now() - 5000;
+    await ghAcc('/workflows/banco.yml/dispatches', {method:'POST', body:JSON.stringify({ref:'main'})});
+    toast('Leyendo el banco… (tarda 1 o 2 minutos)');
+    let run = null;
+    for(let i = 0; i < 40; i++){
+      await new Promise(z => setTimeout(z, i < 3 ? 4000 : 6000));
+      const j = await ghAcc('/workflows/banco.yml/runs?per_page=3');
+      run = (j.workflow_runs || []).find(r => new Date(r.created_at).getTime() >= desde);
+      if(run?.status === 'completed') break;
+    }
+    if(!run || run.status !== 'completed'){ responde('GitHub está tardando: lo miraré solo en la próxima sincronización.', voz); return; }
+    if(run.conclusion !== 'success'){ responde('La lectura del banco ha fallado. Puede que el banco esté caído o que el permiso haya caducado.', voz); return; }
+    const n0 = db.gastos.filter(g => g.auto === 'banco').length;
+    await syncNow(true);
+    const n = db.gastos.filter(g => g.auto === 'banco').length - n0;
+    responde(`Banco actualizado${n ? `: ${n} movimiento${n > 1 ? 's' : ''} nuevo${n > 1 ? 's' : ''}` : ', sin movimientos nuevos'}. Hoy llevas ${hoy.length + 1} de 4 lecturas.`, voz);
+  }catch(e){ responde('No pude actualizar el banco: ' + esc(e.message) + '.', voz); }
+  finally{ leyendoBanco = false; pintaCuentas(); }
+}
+document.addEventListener('click', e => { if(e.target.closest('#bLeeBanco')) leeBanco(false); });
 function pintaCuentas(){
   const el = $('#cuentas');
   if(!banco?.cuentas?.length){ el.innerHTML = ''; return; }
@@ -1203,7 +1247,7 @@ function pintaCuentas(){
     if(c.error === 'caducada' || (dias != null && dias < 0)) avisos.push(`El permiso de ${c.banco || 'tu banco'} ha caducado: renuévalo con <code>node banco/conectar.mjs</code> en el PC.`);
     else if(dias != null && dias < 14) avisos.push(`El permiso de ${c.banco || 'tu banco'} caduca en ${dias} días: renuévalo con <code>node banco/conectar.mjs</code>.`);
   }
-  el.innerHTML = `<div class="sub">Cuentas <span class="etq" style="margin-left:auto" title="Se actualiza 4 veces al día">${esc(haceCuanto(new Date(banco.at).getTime()))}</span></div>
+  el.innerHTML = `<div class="sub">Cuentas <span class="etq" style="margin-left:auto">${esc(haceCuanto(new Date(banco.at).getTime()))}</span><button class="mini" id="bLeeBanco" style="margin-left:6px"${leyendoBanco ? ' disabled' : ''}>${leyendoBanco ? 'Leyendo…' : '↻ Actualizar'}</button></div>
     ${[...new Set(avisos)].map(a => `<div class="aviso">${a}</div>`).join('')}
     <ul class="lista">${banco.cuentas.map(c => `<li class="fila"><span class="txt"><b><i class="dotc" style="background:${COLOR_BANCO[c.banco] || '#4c9bff'};box-shadow:0 0 8px ${COLOR_BANCO[c.banco] || '#4c9bff'}"></i>${esc(c.nombre)}${c.iban4 ? ' ····' + esc(c.iban4) : ''}</b><small>${esc(c.banco || '')}${c.error === 'limite' ? ' · el banco limitó la consulta, se reintenta luego' : ''}</small></span><span class="imp ${c.saldo < 0 ? 'neg' : ''}" style="font:700 16px Orbitron,sans-serif">${c.saldo == null ? '—' : esc(c.moneda === 'EUR' ? eur(c.saldo) : c.saldo + ' ' + c.moneda)}</span></li>`).join('')}
     ${banco.cuentas.length > 1 ? `<li class="fila"><span class="txt"><b>Total</b></span><span class="imp" style="font:700 16px Orbitron,sans-serif;color:var(--cyan)">${esc(eur(total))}</span></li>` : ''}</ul>`;
@@ -2313,6 +2357,7 @@ function describe(a){
     case 'compra': return chip('Compra', 'compra') + ' ' + a.items.map(esc).join(', ');
     case 'nota': return chip('Nota', 'nota') + ' ' + esc(a.texto.slice(0, 80));
     case 'consulta': return chip('Consulta', 'consulta') + ' ' + esc({agenda:'agenda', gastos:'gastos', tareas:'tareas', compra:'lista de la compra', notas:'notas', saldo:'saldo de tus cuentas', prevision:'previsión de gastos', temporizador:'temporizadores', menu:'menú', cumples:'cumpleaños', parte:'parte del día', tiempo:'tiempo', habitos:'hábitos' + (a.q ? ' · ' + a.q : ''), semana:'resumen de la semana', buscar:'buscar «' + a.q + '»'}[a.que]) + (a.etiqueta ? ' · ' + esc(a.etiqueta) : a.desde && a.que !== 'buscar' ? ' · ' + esc(nombreDia(a.desde)) : '');
+    case 'banco_leer': return chip('Banco', 'consulta') + ' leer las cuentas ahora';
     case 'deshacer': return chip('Deshacer', 'deshacer') + (pila.length ? ' ' + esc(pila[pila.length - 1].desc) : ' nada que deshacer');
     case 'ayuda': return chip('Ayuda', 'ayuda');
   }
@@ -2506,6 +2551,7 @@ async function ejecuta(a, voz, permiso){
       responde(conDeshacer('Nota guardada.'), voz);
       break;
     }
+    case 'banco_leer': leeBanco(voz); break;
     case 'deshacer': {
       const u = pila.pop();
       if(!u){ responde('No hay nada que deshacer.', voz); break; }
@@ -3115,6 +3161,7 @@ function abreAjustes(pest){
   $('#gIdIn').value = db.ajustes.clientId || '';
   $('#gAuto').checked = db.ajustes.gAuto !== false;
   $('#presuIn').value = db.ajustes.presupuesto || '';
+  $('#bancoTokIn').value = db.ajustes.bancoToken || '';
   $('#nombreIn').value = db.ajustes.nombre || '';
   $('#vozIn').checked = db.ajustes.voz !== false;
   llenaVoces(); pintaPush(); pintaBloqueo(); pintaContactos();
@@ -3218,6 +3265,7 @@ $('#bRestGist').onclick = async () => {
     const n = recupera(JSON.parse(txt)); estadoRest(n ? `✓ Recuperadas ${n} cosas de la copia.` : 'Ya lo tenías todo: no faltaba nada.');
   }catch{ estadoRest('No pude leer esa copia.', true); }
 };
+$('#bBancoTok').onclick = () => { const v = $('#bancoTokIn').value.trim(); if(v && !/^(github_pat_|ghp_)/.test(v)){ toast('Ese no parece un código de GitHub'); return; } ajuste('bancoToken', v || undefined); toast(v ? 'Código guardado: ya puedes usar «Actualizar» en Cuentas' : 'Código quitado'); pintaCuentas(); };
 $('#bExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 1)], {type:'application/json'})); a.download = `nexo-${hoyISO()}.json`; a.click(); };
 
 /* ================= bloqueo con huella o PIN (en este aparato) ================= */

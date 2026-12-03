@@ -107,6 +107,10 @@ frase('ayer fui al gimnasio', { tipo: 'hecho', fecha: '2026-12-01' });
 frase('ya he llamado al fontanero', { tipo: 'hecho' });
 // ---- borrar y deshacer ----
 frase('deshacer', { tipo: 'deshacer' });
+frase('actualiza el banco', { tipo: 'banco_leer' });
+frase('refresca las cuentas', { tipo: 'banco_leer' });
+frase('Nexo, mira mis movimientos', { tipo: 'banco_leer' });
+frase('cuánto dinero tengo', { tipo: 'consulta', que: 'saldo' });
 frase('borra lo último', { tipo: 'deshacer' });
 frase('quita todas las tareas de Venon', { tipo: 'borrar', que: 'tareas', q: 'Venon' });
 frase('cancela la cita del médico del jueves', { tipo: 'borrar', que: 'eventos', fecha: '2026-12-03' });

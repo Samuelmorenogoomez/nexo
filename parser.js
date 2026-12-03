@@ -318,6 +318,7 @@
     if (!original) return null;
     const b = sinTildes(original.toLowerCase()).replace(/\s+/g, ' ').trim();
 
+    if (/^(?:(?:oye|nexo|por favor)[,\s]+)*(?:actualiza(?:r|me)?|refresca(?:r|me)?|sincroniza(?:r|me)?|recarga(?:r|me)?|lee(?:r|me)?|mira(?:r|me)?)\s+(?:el |los |las |la |mis |mi )?(?:banco|bancos|cuentas?|movimientos)\b/.test(b)) return { tipo: 'banco_leer' };
     if (/^(deshacer|deshaz|borra(?:r)? (?:lo )?ultimo|anula(?:r)?(?: lo ultimo)?|me he equivocado)\b/.test(b)) return { tipo: 'deshacer' };
     if (/^(ayuda|que (?:puedes|sabes) hacer|comandos|como funciona)\b/.test(b)) return { tipo: 'ayuda' };
 
