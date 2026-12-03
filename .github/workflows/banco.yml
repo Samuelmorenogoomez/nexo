@@ -3,7 +3,7 @@ name: Banco (solo lectura)
 on:
   schedule:
     # 4 veces al día (horas UTC; en España +1): los bancos solo permiten 4 consultas diarias sin ti delante
-    - cron: '20 6,11,16,21 * * *'
+    - cron: '17 6,11,16,21 * * *'
   workflow_dispatch:
 
 permissions:
