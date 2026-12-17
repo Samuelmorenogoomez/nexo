@@ -1013,8 +1013,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 <div id="toast"></div>
 <div class="alarma" id="alarma"><div class="caja"><div>⏰</div><h2 id="alarmaTxt">¡Tiempo!</h2><button class="btn pri" id="bAlarmaOk">Parar</button></div></div>
 
-<script src="parser.js?v=28"></script>
-<script src="finanzas.js?v=28"></script>
+<script src="parser.js?v=29"></script>
+<script src="finanzas.js?v=29"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1175,20 +1175,19 @@ function importaBanco(){
   for(const m0 of banco.movs){
     if(internos.has(m0.id) || noCuenta(m0)){ quitaViejo(m0.id); continue; }
     const m = {...m0, f:fechaMov(m0)};
-    const ya = db.gastos.find(g => g.id === m.id);
+    const tc = FZ.esPagoTarjeta(m0), gid = tc ? 'tc' + m.id : m.id;   // pago de la tarjeta de crédito: id propio
+    const ya = db.gastos.find(g => g.id === gid);
     // ya apuntado: si el banco cambió la fecha (o cambió la regla) se corrige, salvo que lo hayas editado tú
     if(ya){
       if(ya.auto === 'banco' && !ya.editado){
-        const con = ya.id === m.id && !m.propio ? conceptoBanco(m) : ya.concepto;
+        const con = ya.id === gid && !m.propio ? conceptoBanco(m) : ya.concepto;
         const cat = ya.ingreso ? 'Ingreso' : P.categoria(P.sinTildes((con + ' ' + m.txt).toLowerCase()));
         if(ya.fecha !== m.f || ya.concepto !== con || ya.categoria !== cat){ Object.assign(ya, {fecha:m.f, concepto:con, categoria:cat, t:Date.now()}); cambios++; }
       }
       continue;
     }
-    if(db.gastos.some(g => g.eb === m.id) || db.borrados[m.id]) continue;
+    if(db.gastos.some(g => g.eb === m.id && g.id !== gid) || db.borrados[gid]) continue;
     const ingreso = m.imp > 0, importe = Math.abs(m.imp);
-    // pago del recibo de la tarjeta de crédito: las compras ya llegan una a una por MacroDroid
-    if(!ingreso && /\b(credit card|tarjeta de credito|credito revolut|revolut credit|card repayment|liquidacion (de )?tarjeta|pago (de )?tarjeta de credito)\b/i.test(P.sinTildes(m.txt || ''))) continue;
     if(m.propio && hayING){
       // con ING conectado, la hipoteca sale de su propio cargo en ING: el «Hipoteca (ING)» deducido sobra
       const viejo = db.gastos.find(g => g.id === m.id && g.auto === 'banco' && !g.editado);
@@ -1210,7 +1209,7 @@ function importaBanco(){
     const prev = db.gastos.find(g => g.previsto && !g.eb && !!g.ingreso === ingreso && Math.abs(g.importe - importe) <= Math.max(1, g.importe * .05) && Math.abs(deISO(g.fecha) - deISO(m.f)) <= 6 * 864e5);
     if(prev){ Object.assign(prev, {eb:m.id, previsto:false, importe, fecha:m.f, t:Date.now()}); cambios++; continue; }
     const concepto = conceptoBanco(m);
-    db.gastos.push({id:m.id, importe, concepto, categoria:ingreso ? 'Ingreso' : P.categoria(P.sinTildes(concepto.toLowerCase() + ' ' + m.txt.toLowerCase())), ingreso, fecha:m.f, auto:'banco', t:Date.now()});
+    db.gastos.push({id:gid, ...(tc ? {eb:m.id} : {}), importe, concepto, categoria:ingreso ? 'Ingreso' : P.categoria(P.sinTildes(concepto.toLowerCase() + ' ' + m.txt.toLowerCase())), ingreso, fecha:m.f, auto:'banco', t:Date.now()});
     n++;
   }
   if(n || cambios) guarda(true);

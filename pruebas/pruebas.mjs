@@ -163,7 +163,7 @@ cat('bmw bank adeudo', 'Coche'); cat('endesa energia s.a.u. recibo', 'Suministro
 // ---- finanzas: traspasos, fijos y alertas ----
 const movs = [{ id: 'a', c: 'bbva', f: '2026-11-06', imp: -300, txt: 'REVOLUT**1' }, { id: 'b', c: 'rev', f: '2026-11-06', imp: 300, txt: 'Top-up' }, { id: 'c', c: 'bbva', f: '2026-11-07', imp: -12, txt: 'X' }];
 { const s = FZ.traspasosInternos(movs); if (s.has('a') && s.has('b') && !s.has('c')) ok++; else fallo('traspasos internos', ['a', 'b'], [...s]); }
-for (const [t, esp] of [[{ txt: 'To EUR', imp: -999, cod: 'TRANSFER' }, true], [{ txt: 'Payment from Samuel', imp: 999, cod: 'TOPUP' }, true], [{ txt: 'Personal loan', imp: 2000, cod: 'LOAN' }, true], [{ txt: 'Credit card repayment', imp: -15 }, true], [{ txt: 'MERCADONA', imp: -20 }, false]])
+for (const [t, esp] of [[{ txt: 'To EUR', imp: -999, cod: 'TRANSFER' }, false], [{ txt: 'To USD', imp: -50, cod: 'EXCHANGE' }, true], [{ txt: 'Payment from Samuel', imp: 999, cod: 'TOPUP' }, true], [{ txt: 'Personal loan', imp: 2000, cod: 'LOAN' }, true], [{ txt: 'Credit card repayment', imp: -15 }, false], [{ txt: 'MERCADONA', imp: -20 }, false]])
   if (FZ.noCuenta(t) === esp) ok++; else fallo('noCuenta: ' + t.txt, esp, !esp);
 const gastos = [];
 let n = 0; const g = (c, imp, f, cat = 'Suscripciones') => gastos.push({ id: 'g' + (n++), concepto: c, importe: imp, fecha: f, categoria: cat });

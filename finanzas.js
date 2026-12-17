@@ -12,7 +12,16 @@
   const claveGasto = g => { const t = sinT(g.concepto).toLowerCase(); return t.replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 2).join(' ') || t; };
 
   // ---- movimientos del banco que no son gasto ni ingreso ----
+  // Pago de la tarjeta de crédito (Revolut lo llama «To EUR»): sale dinero de tus cuentas y sus compras
+  // no llegan una a una a Nexo, así que ese pago es el gasto real.
+  function esPagoTarjeta(m) {
+    if (!(m.imp < 0)) return false;
+    const t = sinT(m.txt), cod = String(m.cod || '').toUpperCase();
+    if (cod === 'EXCHANGE') return false;
+    return /^to eur$/i.test(t) || /\b(credit card repayment|card repayment|pago (de )?(la )?tarjeta de credito|liquidacion (de )?tarjeta)\b/i.test(t);
+  }
   function noCuenta(m) {
+    if (esPagoTarjeta(m)) return false;
     const t = sinT(m.txt), cod = String(m.cod || '').toUpperCase();
     if (cod === 'TOPUP' || cod === 'LOAN' || cod === 'EXCHANGE') return true;
     if (/^to [a-z]{3}$|^exchanged? to\b|^to (pocket|savings|vault)|\b(hucha|vault|pocket)\b/i.test(t)) return true;
@@ -23,6 +32,7 @@
   }
   function conceptoBanco(m, cuentas) {
     const t = sinT(m.txt), cuenta = (cuentas || []).find(c => c.id === m.c);
+    if (esPagoTarjeta(m)) return 'Tarjeta de crédito' + (cuenta?.banco ? ' ' + cuenta.banco : '');
     if (/cuota de hipoteca/i.test(t)) return 'Hipoteca' + (/\bING\b/.test(m.txt) ? ' ING' : '');
     if (/^repayment$/i.test(t) || String(m.cod).toUpperCase() === 'LOAN_PAYMENT') return 'Préstamo' + (cuenta?.banco ? ' ' + cuenta.banco : '');
     if (/^cargo prima seguro/i.test(t)) return 'Seguro (prima)';
@@ -100,7 +110,7 @@
     return out;
   }
 
-  const api = { claveGasto, mediana, noCuenta, conceptoBanco, traspasosInternos, detectaFijos, alertasGastos };
+  const api = { claveGasto, mediana, esPagoTarjeta, noCuenta, conceptoBanco, traspasosInternos, detectaFijos, alertasGastos };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NexoFinanzas = api;
 })(typeof window !== 'undefined' ? window : globalThis);
