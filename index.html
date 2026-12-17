@@ -24,7 +24,7 @@
   --sombra:0 20px 60px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04);
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;min-height:100%;overflow-x:clip}
 body{background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 h1,h2,h3,.sora{font-family:Sora,Inter,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -297,6 +297,19 @@ body[data-tab=agenda] .cal button{aspect-ratio:2.1}
 .cifra span{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .cifra b{display:block;font:600 21px Sora,sans-serif;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cifra.g1 b{color:var(--warn)} .cifra.g2 b{color:var(--ok)}
+.cifra[data-cifra]{cursor:pointer;transition:border-color .2s,background .2s}
+.cifra[data-cifra]:hover,.cifra[data-cifra]:focus-visible{border-color:var(--line2);background:rgba(18,34,72,.55);outline:none}
+.expl h3{margin:0 0 2px} .expl .gran{font:600 30px Sora,sans-serif;margin:2px 0 4px}
+.expl .frase{color:var(--dim);font-size:14px;margin:0 0 12px}
+.expl h4{margin:16px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.expl .fx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.expl .fx:last-child{border-bottom:0}
+.expl .fx small{grid-column:1/-1;color:var(--dim2);font-size:12px}
+.expl .fx .bar{grid-column:1/-1;height:4px;border-radius:3px;background:rgba(110,160,255,.1);overflow:hidden}
+.expl .fx .bar i{display:block;height:100%;border-radius:3px}
+.expl .fx[data-cat]{cursor:pointer}
+.expl .cuenta{background:rgba(6,14,34,.6);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:500 14px/1.9 Inter,sans-serif}
+.expl .cuenta b{font-family:Sora,sans-serif}
 .presu{height:8px;border-radius:99px;background:rgba(110,160,255,.1);overflow:hidden;margin:-2px 0 6px}
 .presu i{display:block;height:100%;background:linear-gradient(90deg,var(--azul2),var(--cyan));border-radius:99px;box-shadow:0 0 10px rgba(94,231,255,.5)}
 .presu.pasado i{background:linear-gradient(90deg,var(--warn),var(--mal))}
@@ -572,6 +585,11 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   .tabs button.act{color:#fff}
   .tabs button.act svg{color:var(--azul);filter:drop-shadow(0 0 6px rgba(76,155,255,.9))}
   .cifras{gap:8px} .cifra{padding:10px} .cifra b{font-size:16px}
+  .panel{min-width:0}
+  .ph{flex-wrap:wrap;row-gap:8px}
+  .ph .mas{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+  .cal{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .cifra span{white-space:nowrap;letter-spacing:.04em}
   .cat{grid-template-columns:minmax(0,84px) minmax(30px,1fr) auto}
   .agendaLista,.movs,#tareas{max-height:none!important}
   .fila .x,.nota .x{opacity:.55}
@@ -592,6 +610,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   body[data-tab=inicio] .hero h1{font-size:21px;margin-bottom:6px}
   .notas{grid-template-columns:1fr}
 }
+
+@media (max-width:390px){ .cifra{padding:9px 8px} .cifra span{font-size:10px} .cifra b{font-size:14px} }
 
 /* ---------- animaciones ---------- */
 @keyframes entra{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
@@ -804,9 +824,9 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
       <div class="ph"><span class="ico" style="color:var(--warn);background:rgba(255,181,71,.12)"><svg><use href="#i-gastos"/></svg></span><h2>Gastos</h2><button class="mini" id="bMasGa" style="margin-left:8px">+ Gasto</button><div class="mas mesG"><button class="flecha" id="gAnt" aria-label="Mes anterior">‹</button><span class="etq" id="gMes"></span><button class="flecha" id="gSig" aria-label="Mes siguiente">›</button></div></div>
       <div id="cuentas"></div>
       <div class="cifras">
-        <div class="cifra g1"><span>Gastado</span><b id="gTot">0 €</b></div>
-        <div class="cifra g2"><span>Ingresos</span><b id="gIng">0 €</b></div>
-        <div class="cifra"><span>Balance</span><b id="gBal">0 €</b></div>
+        <div class="cifra g1" data-cifra="gastado" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Gastado ›</span><b id="gTot">0 €</b></div>
+        <div class="cifra g2" data-cifra="ingresos" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Ingresos ›</span><b id="gIng">0 €</b></div>
+        <div class="cifra" data-cifra="balance" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Balance ›</span><b id="gBal">0 €</b></div>
       </div>
       <div id="presu"></div>
       <div id="semanaG" class="presuTxt"></div>
@@ -857,6 +877,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
   <button data-tab="notas"><svg><use href="#i-notas"/></svg>Notas</button>
 </nav>
 
+<dialog id="dCifra"><div class="dlg" id="cifraCuerpo"></div></dialog>
 <dialog id="dEditar"><form method="dialog" class="dlg" id="fEditar"></form></dialog>
 
 <dialog id="dAjustes"><div class="dlg">
@@ -992,8 +1013,8 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
 <div id="toast"></div>
 <div class="alarma" id="alarma"><div class="caja"><div>⏰</div><h2 id="alarmaTxt">¡Tiempo!</h2><button class="btn pri" id="bAlarmaOk">Parar</button></div></div>
 
-<script src="parser.js?v=27"></script>
-<script src="finanzas.js?v=27"></script>
+<script src="parser.js?v=28"></script>
+<script src="finanzas.js?v=28"></script>
 <script>
 'use strict';
 const P = window.NexoParser, FZ = window.NexoFinanzas;
@@ -1864,7 +1885,7 @@ const catEst = c => CAT_ESTILO[c] || CAT_ESTILO.Otros;
 const COLOR_BANCO = {BBVA:'#2f7bff', Revolut:'#b07cff', ING:'#ff7a1a', Santander:'#ec0000', CaixaBank:'#00a0df', Sabadell:'#00a5d9', Openbank:'#ff3b5c'};
 let mapaMovs = null, mapaMovsDe = null;
 function movDe(g){
-  if(mapaMovsDe !== banco){ mapaMovs = new Map((banco?.movs || []).map(m => [m.id, m])); mapaMovsDe = banco; }
+  if(!mapaMovs || mapaMovsDe !== banco){ mapaMovs = new Map((banco?.movs || []).map(m => [m.id, m])); mapaMovsDe = banco; }
   return mapaMovs.get(g.id) || (g.eb && mapaMovs.get(g.eb)) || null;
 }
 // De qué cuenta viene un gasto, con su color
@@ -2280,6 +2301,67 @@ function pintaTareas(){
   $('#cumples').innerHTML = cumplesOrden().slice(0, 8).map(({c, p}) => filaCumple(c, p)).join('') || '<div class="vacio">Di «el cumpleaños de Laura es el 20 de marzo».</div>';
   $('#rutinas').innerHTML = db.rutinas.map(r => `<li class="fila" data-rutina="${esc(r.id)}"><span class="hora">🔁</span><span class="txt"><b>${esc(r.titulo)}</b><small>${esc(descRep(r))}</small></span><button class="x" data-borra aria-label="Borrar">✕</button></li>`).join('') || '<div class="vacio">Di «todos los días a las 9 tomar la pastilla» o «un día sí y otro no regar las plantas».</div>';
 }
+// «¿Cómo he llegado a esta cifra?»: el desglose con los mismos datos que usa la tarjeta
+function explicaCifra(que){
+  const [y, m] = gMes.split('-').map(Number), nomMes = fMes.format(new Date(y, m - 1, 1));
+  const hoy = hoyISO(), esteMes = gMes === hoy.slice(0, 7);
+  const movs = movsMes(gMes), gas = movs.filter(g => !g.ingreso), ing = movs.filter(g => g.ingreso);
+  const tg = gas.reduce((a, g) => a + g.importe, 0), ti = ing.reduce((a, g) => a + g.importe, 0);
+  // mes anterior, hasta el mismo día si estamos en el mes en curso (para comparar igual con igual)
+  const ymAnt = iso(new Date(y, m - 2, 1)).slice(0, 7), corte = esteMes ? ymAnt + hoy.slice(7) : '9999';
+  const ant = movsMes(ymAnt).filter(g => g.fecha <= corte);
+  const tgA = ant.filter(g => !g.ingreso).reduce((a, g) => a + g.importe, 0), tiA = ant.filter(g => g.ingreso).reduce((a, g) => a + g.importe, 0);
+  const comp = (v, va, mas) => { if(!va) return ''; const d = v - va, p = Math.round(d / va * 100); return ` · ${d >= 0 ? '▲' : '▼'} ${esc(eur(Math.abs(d)))} (${p >= 0 ? '+' : ''}${p} %) ${mas} ${esteMes ? 'que el mes pasado a estas alturas' : 'que el mes anterior'}`; };
+  const fila = (izq, der, sub = '', bar = null, extra = '') => `<div class="fx"${extra}><span>${izq}</span><b>${der}</b>${sub ? `<small>${sub}</small>` : ''}${bar ? `<span class="bar"><i style="width:${bar[0]}%;background:${bar[1]}"></i></span>` : ''}</div>`;
+  const porGrupo = (lista, clave) => { const o = new Map(); for(const g of lista){ const k = clave(g); const x = o.get(k) || {n:0, t:0}; x.n++; x.t += g.importe; o.set(k, x); } return [...o.entries()].sort((a, b) => b[1].t - a[1].t); };
+  const porCuenta = lista => porGrupo(lista, g => cuentaDe(g).nombre).map(([c, x]) => fila(esc(c), esc(eur(x.t)), `${x.n} movimiento${x.n > 1 ? 's' : ''}`)).join('');
+  const linea = g => fila(esc(g.concepto), esc(eur(g.importe)), `${esc(Nombre(nombreDia(g.fecha)))} · ${esc(g.ingreso ? cuentaDe(g).corto : (g.categoria || 'Otros'))}`);
+  const noCuento = `<p class="frase" style="margin-top:12px">No cuento los traspasos entre tus cuentas ni los pagos previstos que aún no han llegado.</p>`;
+  let h = '';
+  if(que === 'gastado'){
+    const claves = new Set(fijosDetectados().map(f => f.key));
+    const fijos = gas.filter(g => claves.has(claveGasto(g))), extra = gas.filter(g => !claves.has(claveGasto(g)) && esExtra(g, claves)), resto = gas.filter(g => !fijos.includes(g) && !extra.includes(g));
+    const suma = l => l.reduce((a, g) => a + g.importe, 0);
+    const dias = esteMes ? +hoy.slice(8) : new Date(y, m, 0).getDate();
+    const cats = porGrupo(gas, g => g.categoria || 'Otros'), maxC = cats[0]?.[1].t || 1;
+    const pr = +db.ajustes.presupuesto || 0;
+    h = `<h3>Gastado en ${esc(nomMes)}</h3><div class="gran" style="color:var(--warn)">${esc(eur(tg))}</div>
+      <p class="frase">${gas.length} gasto${gas.length === 1 ? '' : 's'} · ${esc(eur(tg / Math.max(1, dias)))} al día de media${comp(tg, tgA, 'más')}.</p>
+      <div class="cuenta">${fijos.length ? `Fijos de cada mes: <b>${esc(eur(suma(fijos)))}</b> (${fijos.length})<br>` : ""}Del día a día: <b>${esc(eur(suma(resto)))}</b> (${resto.length})${extra.length ? `<br>Extraordinarios: <b>${esc(eur(suma(extra)))}</b> (${extra.length})` : ''}<br>= <b>${esc(eur(tg))}</b>${pr ? `<br>Presupuesto: ${esc(eur0(pr))} → ${tg > pr ? `te has pasado <b style="color:var(--mal)">${esc(eur(tg - pr))}</b>` : `te quedan <b style="color:var(--ok)">${esc(eur(pr - tg))}</b>`}` : ''}</div>
+      <h4>Por categoría (toca una para ver sus movimientos)</h4>${cats.map(([c, x]) => { const [ico, col] = catEst(c); return fila(`${ico} ${esc(c)}`, esc(eur(x.t)), `${x.n} gasto${x.n > 1 ? 's' : ''} · ${Math.round(x.t / (tg || 1) * 100)} % del total`, [x.t / maxC * 100, col], ` data-cat="${esc(c)}"`); }).join('') || '<p class="frase">Sin gastos este mes.</p>'}
+      ${gas.length ? `<h4>Los más grandes</h4>${[...gas].sort((a, b) => b.importe - a.importe).slice(0, 5).map(linea).join('')}<h4>Por cuenta</h4>${porCuenta(gas)}` : ''}${noCuento}`;
+  }
+  if(que === 'ingresos'){
+    const grupos = porGrupo(ing, g => /n[oó]mina/i.test(g.concepto) ? 'Nómina' : /bizum/i.test(g.concepto) ? 'Bizum' : g.concepto);
+    h = `<h3>Ingresos de ${esc(nomMes)}</h3><div class="gran" style="color:var(--ok)">${esc(eur(ti))}</div>
+      <p class="frase">${ing.length} ingreso${ing.length === 1 ? '' : 's'}${comp(ti, tiA, 'más')}.</p>
+      <h4>De dónde viene</h4>${grupos.map(([c, x]) => fila(esc(c), esc(eur(x.t)), `${x.n} ingreso${x.n > 1 ? 's' : ''} · ${Math.round(x.t / (ti || 1) * 100)} %`, [x.t / (grupos[0][1].t || 1) * 100, 'var(--ok)'])).join('') || '<p class="frase">Sin ingresos este mes.</p>'}
+      ${ing.length ? `<h4>Uno a uno</h4>${[...ing].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(linea).join('')}<h4>Por cuenta</h4>${porCuenta(ing)}` : ''}${noCuento}`;
+  }
+  if(que === 'balance'){
+    const bal = ti - tg;
+    // lo que aún falta por pasar este mes: fijos que no han llegado y pagos previstos
+    let pend = 0, lPend = [];
+    if(esteMes){
+      const finMes = gMes + '-31';
+      for(const f of fijosDetectados()) if(!f.cobrado && f.proximo >= hoy && f.proximo <= finMes){ pend += f.importe; lPend.push(fila(esc(f.nombre), '−' + esc(eur(f.importe)), 'fijo · hacia el ' + esc(Nombre(nombreDia(f.proximo))))); }
+      for(const g of db.gastos.filter(g => g.previsto && !g.ingreso && g.fecha > hoy && g.fecha <= finMes)){ pend += g.importe; lPend.push(fila(esc(g.concepto), '−' + esc(eur(g.importe)), 'previsto · ' + esc(Nombre(nombreDia(g.fecha))))); }
+    }
+    h = `<h3>Balance de ${esc(nomMes)}</h3><div class="gran" style="color:${bal < 0 ? 'var(--mal)' : 'var(--txt)'}">${esc(eur(bal))}</div>
+      <p class="frase">${bal >= 0 ? 'Este mes entra más de lo que sale' : 'Este mes sale más de lo que entra'}${comp(bal, tiA - tgA, 'de margen')}.</p>
+      <div class="cuenta">Ingresos: <b style="color:var(--ok)">+${esc(eur(ti))}</b> (${ing.length})<br>Gastos: <b style="color:var(--warn)">−${esc(eur(tg))}</b> (${gas.length})<br>Balance: <b>${esc(eur(bal))}</b>${ti ? ` · ahorras el ${Math.max(0, Math.round(bal / ti * 100))} % de lo que entra` : ''}</div>
+      ${lPend.length ? `<h4>Lo que aún falta por pasar este mes</h4>${lPend.join('')}<div class="cuenta" style="margin-top:8px">Si todo sigue igual, acabarás el mes en <b style="color:${bal - pend < 0 ? 'var(--mal)' : 'var(--ok)'}">${esc(eur(bal - pend))}</b>.</div>` : ''}
+      <p class="frase" style="margin-top:12px">Toca «Gastado» o «Ingresos» para ver el detalle de cada parte.</p>`;
+  }
+  $('#cifraCuerpo').innerHTML = `<div class="expl">${h}</div><div class="botones" style="justify-content:flex-end"><button class="btn pri" id="bCierraCifra">Cerrar</button></div>`;
+  $('#cifraCuerpo').classList.toggle('expl', true);
+  $('#dCifra').showModal(); $('#dCifra .dlg').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-cifra]'); if(c){ explicaCifra(c.dataset.cifra); return; }
+  if(e.target.closest('#bCierraCifra') || e.target.closest('#dCifra [data-cat]')) setTimeout(() => $('#dCifra').close(), 0);   // el filtro por categoría lo aplica el clic general
+});
+document.addEventListener('keydown', e => { const c = e.target.closest?.('[data-cifra]'); if(c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); explicaCifra(c.dataset.cifra); } });
 function pintaGastos(){
   pintaCuentas(); pintaFijos();
   { const s = semana(); $('#semanaG').innerHTML = s.esta || s.pasada ? `Esta semana: <b>${esc(eur(s.esta))}</b> · la pasada: ${esc(eur(s.pasada))}${s.pasada ? ` (${s.esta >= s.pasada ? '+' : '−'}${Math.abs(Math.round((s.esta - s.pasada) / s.pasada * 100))} %)` : ''}` : ''; }
