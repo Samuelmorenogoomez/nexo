@@ -9,6 +9,10 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+  actions: write   # para lanzar la lectura del banco a sus horas
+
 concurrency:
   group: avisos
   cancel-in-progress: false
@@ -18,6 +22,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # El banco se lee solo a las 8, a las 14 y a las 21 (hora de España): la primera vez que estos avisos
+      # corren en esa hora y no hay otra lectura en las 3 horas anteriores. La 4.ª lectura del día queda para el botón.
+      - name: Lanzar la lectura del banco si toca
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          hora=$(TZ=Europe/Madrid date +%H)
+          case "$hora" in 08|14|21) ;; *) echo "No toca leer el banco"; exit 0;; esac
+          desde=$(date -u -d '3 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          recientes=$(gh run list --workflow banco.yml --limit 10 --json createdAt --jq "[.[] | select(.createdAt > \"$desde\")] | length")
+          if [ "$recientes" = "0" ]; then gh workflow run banco.yml --ref main && echo "Lectura del banco lanzada"; else echo "Ya hubo una lectura hace menos de 3 horas"; fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
