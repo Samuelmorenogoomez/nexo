@@ -826,7 +826,7 @@ details summary{cursor:pointer;color:var(--azul);font-size:14px}
       <div class="cifras">
         <div class="cifra g1" data-cifra="gastado" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Gastado ›</span><b id="gTot">0 €</b></div>
         <div class="cifra g2" data-cifra="ingresos" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Ingresos ›</span><b id="gIng">0 €</b></div>
-        <div class="cifra" data-cifra="balance" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Balance ›</span><b id="gBal">0 €</b></div>
+        <div class="cifra" data-cifra="balance" role="button" tabindex="0" title="¿Cómo sale esta cifra?"><span>Balance mes ›</span><b id="gBal">0 €</b></div>
       </div>
       <div id="presu"></div>
       <div id="semanaG" class="presuTxt"></div>
@@ -2351,6 +2351,7 @@ function explicaCifra(que){
       <p class="frase">${bal >= 0 ? 'Este mes entra más de lo que sale' : 'Este mes sale más de lo que entra'}${comp(bal, tiA - tgA, 'de margen')}.</p>
       <div class="cuenta">Ingresos: <b style="color:var(--ok)">+${esc(eur(ti))}</b> (${ing.length})<br>Gastos: <b style="color:var(--warn)">−${esc(eur(tg))}</b> (${gas.length})<br>Balance: <b>${esc(eur(bal))}</b>${ti ? ` · ahorras el ${Math.max(0, Math.round(bal / ti * 100))} % de lo que entra` : ''}</div>
       ${lPend.length ? `<h4>Lo que aún falta por pasar este mes</h4>${lPend.join('')}<div class="cuenta" style="margin-top:8px">Si todo sigue igual, acabarás el mes en <b style="color:${bal - pend < 0 ? 'var(--mal)' : 'var(--ok)'}">${esc(eur(bal - pend))}</b>.</div>` : ''}
+      ${banco?.cuentas?.length ? `<h4>¿Y el dinero que tengo?</h4><p class="frase">El balance no es tu saldo: es lo que ha entrado menos lo que ha salido en ${esc(nomMes)}. En tus cuentas tienes ahora <b style="color:var(--txt)">${esc(eur(banco.cuentas.reduce((a, c) => a + (c.moneda === "EUR" && c.saldo != null ? c.saldo : 0), 0)))}</b> (el «Total» de la tarjeta Cuentas, actualizado ${esc(haceCuanto(new Date(banco.at).getTime()))}).</p>` : ""}
       <p class="frase" style="margin-top:12px">Toca «Gastado» o «Ingresos» para ver el detalle de cada parte.</p>`;
   }
   $('#cifraCuerpo').innerHTML = `<div class="expl">${h}</div><div class="botones" style="justify-content:flex-end"><button class="btn pri" id="bCierraCifra">Cerrar</button></div>`;
